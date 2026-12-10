@@ -1,6 +1,6 @@
 # Local Windows 11 demo production pipeline (v1.1–v1.5.1)
 
-Remote engineering (DeepSeek Harness on Hetzner Linux) authors and reviews this pipeline but never
+Remote engineering (on a Linux engineering host) authors and reviews this pipeline but never
 operates the laptop desktop, OBS or FFmpeg. Everything below runs **locally on the Windows 11
 reference laptop** in an unlocked interactive session under an operator-approved 40-hex SHA.
 

@@ -1,6 +1,6 @@
 # Response to the v1.0.0 specification-conformance gap assessment (2026-11-16)
 
-Input: *AetherWorkspace_v1.0.0_Specification_Conformance_Gap_Assessment_EN.docx* — independent,
+Input: an independent specification-conformance gap assessment (internal source document, not distributed) — independent,
 source-and-evidence inspection of `main` @ `c67c3eb` / release v1.0.0 (13 findings: 4 P0, 7 P1,
 2 accepted). This page is the authoritative disposition for every finding. Corrective release:
 **v1.0.1**.

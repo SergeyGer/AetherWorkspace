@@ -13,11 +13,11 @@
     "detached": true
   },
   "os": {
-    "caption": "Майкрософт Windows 11 Pro",
+    "caption": "Microsoft Windows 11 Pro",
     "version": "10.0.26300",
     "buildNumber": "26300",
-    "architecture": "64-разрядная",
-    "machineName": "NUC-MINI"
+    "architecture": "x64",
+    "machineName": "reference-desktop"
   },
   "cpu": {
     "name": "Intel(R) Core(TM) Ultra 7 255H",
@@ -71,7 +71,7 @@
   "session": {
     "sessionId": 1,
     "interactive": true,
-    "user": "Serg"
+    "user": "operator"
   },
   "dotnet": {
     "version": "10.0.404",

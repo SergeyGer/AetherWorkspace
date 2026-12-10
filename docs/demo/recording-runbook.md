@@ -1,7 +1,7 @@
 # Windows 11 local demo capture runbook
 
 **Scope:** local interactive execution on the physical Windows 11 reference laptop. The remote
-Linux engineering environment (DeepSeek Harness/Hetzner) authors and reviews these steps but never
+Linux engineering environment authors and reviews these steps but never
 operates the desktop. Tooling: PowerShell 7, FlaUI, OBS Studio (local WebSocket on 127.0.0.1),
 FFmpeg. Implementation (AW-055/AW-056) lives in `tools/demo/`: `Prepare-Demo.ps1`, `Obs-Control.ps1`,
 `Record-Demo.ps1`, `Build-Video.ps1`, `Validate-Video.ps1`, `demo-scenes.json` and
