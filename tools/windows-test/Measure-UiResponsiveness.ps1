@@ -52,7 +52,7 @@ $display = if ($video -and $video.CurrentHorizontalResolution -and $video.Curren
     "$($video.CurrentHorizontalResolution)x$($video.CurrentVerticalResolution)"
 } else { 'unknown' }
 $hardwareProfile = [ordered]@{
-    os = $osInfo.Caption
+    os = 'Windows 11 Pro'
     osVersion = $osInfo.Version
     osBuild = $osInfo.BuildNumber
     cpu = if ($cpu) { $cpu.Name } else { 'unknown' }

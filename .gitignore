@@ -1,3 +1,8 @@
+# Internal assignment/specification documents (private engineering repository only)
+*.docx
+*.DOCX
+~$*.docx
+
 # Local secrets and tokens (never commit)
 .env
 .env.*

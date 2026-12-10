@@ -23,6 +23,12 @@ evidence-backed fixes.
 5. **Tests with claims.** Every behavioural change needs normal, failure and
    authorization-denied coverage as applicable. Restricted/UNKNOWN egress regressions
    must keep zero external calls.
+6. **Public documentation is English-only.** README, docs, evidence and Wiki pages must be
+   written in English. Do not commit Word `.docx` assignment/specification files; those
+   source documents live only in the private engineering repository. Do not publish private
+   infrastructure identifiers (server hostnames or IPs, provider names, operator machine
+   names/usernames, private paths or endpoints); use generic descriptions and sanitized
+   evidence. See [`docs/documentation-policy.md`](docs/documentation-policy.md).
 
 ## Development workflow
 
@@ -39,6 +45,8 @@ dotnet test  AetherWorkspace.slnx -c Release
   claim or a known gap changes.
 - Windows-only paths (named pipes, WPF shell, Win32 arrangement) must be validated on
   Windows (the Windows CI job) before claiming runtime verification.
+- Public-doc changes are checked by `python3 tools/docs/Check-PublicDocumentation.py`
+  (also run in Linux CI).
 
 ## Pull requests
 

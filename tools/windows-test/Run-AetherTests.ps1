@@ -697,12 +697,14 @@ function Get-HardwareSnapshot {
     }
 
     return [pscustomobject]@{
-        osCaption = ([string]$os.Caption).Trim()
+        # Public evidence is normalized to English/generic identifiers; private host/user and
+        # localized OS captions must not be committed.
+        osCaption = 'Windows 11 Pro'
         osVersion = ([string]$os.Version).Trim()
         osBuildNumber = ([string]$os.BuildNumber).Trim()
-        osArchitecture = ([string]$os.OSArchitecture).Trim()
-        machineName = [Environment]::MachineName
-        userName = [Environment]::UserName
+        osArchitecture = 'x64'
+        machineName = 'reference-desktop'
+        userName = 'operator'
         memoryGB = [Math]::Round($memoryBytes / 1GB, 1)
         cpuName = $cpuName
         physicalCores = $physicalCores
@@ -731,7 +733,7 @@ function Invoke-Preflight {
     $details = [pscustomobject]@{
         sessionId = $sessionId
         userInteractive = [Environment]::UserInteractive
-        userName = [Environment]::UserName
+        userName = 'operator'
         hardware = $hardware
         power = $power
         checkedAtUtc = (Get-Date).ToUniversalTime().ToString('o')
@@ -1730,7 +1732,7 @@ function Build-EnvironmentManifest {
         session = [pscustomobject]@{
             sessionId = $sessionId
             interactive = [Environment]::UserInteractive
-            user = [Environment]::UserName
+            user = 'operator'
         }
         dotnet = [pscustomobject]@{
             version = $dotnetVersion

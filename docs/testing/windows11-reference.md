@@ -19,7 +19,7 @@ remains the mandatory always-on regression gate.
 | L1 | GitHub Actions · ubuntu-latest | contracts, unit/security, FDC3/DACP, headless E2E, provider mocks, OS-level blocked egress, SBOM | TRX, logs, reports |
 | W1 | GitHub Actions · windows-latest | WPF build, real Windows Named Pipes, headless workflow, named-pipe demo/benchmark, firewall blocked-egress, FlaUI UI automation, Named-Pipes GUI E2E | TRX, traces, artifacts |
 | R1 | Physical Windows 11 x64 laptop, local interactive session | reference GUI, real win32 bounds, DPI/monitor changes, focus/keyboard, UI latency | local run manifest, redacted TRX/logs, app-only screenshots |
-| H1 | existing Hetzner Linux VPS (optional) | long-running/headless exploratory runs | private logs |
+| H1 | existing optional Linux host | long-running/headless exploratory runs | private logs |
 
 GitHub’s `windows-latest` image is a Windows Server VM, not the reference Windows 11 desktop;
 its UI evidence is independent but **non-authoritative** for desktop-support claims.

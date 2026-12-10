@@ -195,7 +195,8 @@ Security policy and vulnerability reporting: [SECURITY.md](SECURITY.md). Bluepri
   [Known limitations](https://github.com/SergeyGer/AetherWorkspace/wiki/Known-Limitations)
 - **Repository docs:** [quick start](docs/quickstart.md) · [architecture](docs/architecture/overview.md) ·
   [threat model](docs/security/threat-model.md) · [ADRs](docs/adr/) · [contracts](docs/contracts/) ·
-  [benchmarks](docs/BENCHMARKS.md) · [releases](docs/releases/)
+  [benchmarks](docs/BENCHMARKS.md) · [releases](docs/releases/) ·
+  [public-documentation policy](docs/documentation-policy.md)
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md). Please keep the synthetic-data and
   fail-closed boundaries intact.
 
