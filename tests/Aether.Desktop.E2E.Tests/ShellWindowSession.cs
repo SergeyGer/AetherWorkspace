@@ -366,11 +366,15 @@ internal sealed class ShellWindowSession : IDisposable
         foreach (var box in boxes)
         {
             var checkBox = box.AsCheckBox();
+            checkBox.Focus();
+            Thread.Sleep(60);
             if ((checkBox.IsChecked == true) != selected)
             {
-                // Real mouse click (not just setting the UIA state) so WPF DataGridCheckBoxColumn
-                // focuses the cell and commits the TwoWay IsSelected binding used by refresh.
+                // Focus first, then real mouse click: the first click on an inactive window would
+                // only activate it, and DataGridCheckBoxColumn needs the focused cell to commit the
+                // TwoWay IsSelected binding used by the refresh projection.
                 checkBox.Click();
+                Thread.Sleep(60);
             }
         }
 
