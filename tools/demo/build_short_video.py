@@ -133,10 +133,23 @@ def build_video_format(
             crop_x = max(0, min(1920 - crop_width, crop_x))
             base += f",crop={crop_width}:1080:{crop_x}:0,scale=1080:1920:flags=lanczos"
         label_file = label_text_path(work, clip["label"], index)
+        overlays = drawtext_chain(label_file, font, font_size, label_x, label_y)
+        lower_third = clip.get("lowerThird")
+        if fmt == "16x9" and lower_third:
+            lower_file = work / f"lower-{index}.txt"
+            lower_file.write_text(lower_third, encoding="utf-8")
+            overlays += (
+                ",drawbox=x=0:y=930:w=1920:h=150:color=0x071723:t=fill"
+                f",drawtext=fontfile={font}:textfile={lower_file}:fontcolor=white:fontsize=58:x=64:y=984"
+            )
+        elif fmt == "9x16" and clip.get("verticalLowerThirdBar"):
+            # Textless bottom bar hides the stale preset status line; editorial text stays in the
+            # top safe area, away from mobile Shorts controls.
+            overlays += ",drawbox=x=0:y=1640:w=1080:h=280:color=0x071723:t=fill"
         filter_chain = (
             base
             + f",fps=30,tpad=stop_mode=clone:stop_duration={duration + 0.5:.3f}"
-            + "," + drawtext_chain(label_file, font, font_size, label_x, label_y)
+            + "," + overlays
             + ",format=yuv420p"
         )
         segment = work / f"{fmt}-{index:02d}-{clip['name']}.mp4"
@@ -260,6 +273,13 @@ def main() -> int:
     parser.add_argument("--raw", help="override raw recording path")
     parser.add_argument("--events", help="override events JSON path")
     parser.add_argument("--work-dir", help="keep intermediate files here")
+    parser.add_argument(
+        "--approval",
+        default="pending",
+        choices=["pending", "approved-both", "approved-landscape", "approved-vertical"],
+        help="owner approval status recorded in the manifest (AC-08)",
+    )
+    parser.add_argument("--approval-date", default="", help="optional approval date recorded in the manifest")
     args = parser.parse_args()
 
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -366,6 +386,7 @@ def main() -> int:
         "capture": {
             "approvedSha": capture.get("approvedSha"),
             "runId": capture.get("runId"),
+            "capturedAtUtc": capture.get("capturedAtUtc"),
             "traceId": capture.get("traceId") or events.get("traceId"),
             "planId": capture.get("planId") or events.get("planId"),
             "planner": "cloud-plan",
@@ -420,7 +441,17 @@ def main() -> int:
             "planUsesWebView2": True,
             "repeatRunReusedPids": True,
             "captionsBurnedIn": False,
-            "ownerApproval": "pending",
+            "ownerApproval": args.approval,
+        },
+        "approval": {
+            "status": args.approval,
+            "recordedDateUtc": args.approval_date or None,
+            "scope": {
+                "landscape": args.approval in {"approved-both", "approved-landscape"},
+                "vertical": args.approval in {"approved-both", "approved-vertical"},
+            },
+            "owner": "project owner (SergeyGer)",
+            "channel": "explicit in-session approval for GitHub Quick Demo and publication metadata",
         },
     }
     manifest_path = output_dir / "AetherWorkspace_Demo_25s_manifest.json"

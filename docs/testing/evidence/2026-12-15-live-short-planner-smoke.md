@@ -25,5 +25,6 @@ Windows Short recording.
 - Egress: attempts=1, externalAttempts=1, denied=0; PUBLIC-only policy unchanged.
 - Sanitized trace id: `367699e088cdb48e55067d909d3c085`.
 
-This does not replace the physical Windows capture for AC-01/AC-03/AC-04; the final capture must
-show the real WPF Shell, live `cloud-plan`, and the independent WebView2 host process.
+This does not replace the physical Windows capture for AC-01/AC-03/AC-04; the final capture shows the
+real WPF Shell, live `cloud-plan`, the independent WebView2 host process and the repeat-run reuse
+gate — see [`2026-12-15-live-short25-gate.md`](2026-12-15-live-short25-gate.md).

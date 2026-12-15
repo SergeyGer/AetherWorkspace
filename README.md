@@ -45,6 +45,23 @@ continuous synthetic English voiceover and truthful deterministic provenance (`u
 [v1.5.2 composition evidence](docs/testing/evidence/2026-11-19-v1.5.2-hero-intro-outro.md) ·
 [previous narrated Track B demo](https://youtu.be/CFJJZX-QcnU).
 
+### 25-second live-LLM short
+
+A complementary live-model demo: one typed instruction → a real `cloud-plan` (`usedModel=true`,
+`openai/gpt-4o-mini`) → deterministic validation/authorization → Watchlist, Risk and the independent
+WebView2 chart synchronized VEGA→ORIN, with named-pipe transport, trace and process IDs in the
+Processes view. 25.0 s, PUBLIC synthetic data, synthetic English voiceover, no burned captions.
+
+▶ **[Landscape master (16:9)](docs/assets/AetherWorkspace_Demo_25s_16x9.mp4)** ·
+**[Vertical Short (9:16)](docs/assets/AetherWorkspace_Demo_25s_9x16.mp4)** ·
+[thumbnail](docs/assets/thumbnail-16x9.png) ·
+[EN.srt](docs/assets/EN.srt) ·
+[acceptance evidence](docs/testing/evidence/2026-12-15-live-short25-gate.md) ·
+[publication metadata](docs/demo/live-short25-publication.md).
+
+The v1.5.2 hero above remains the full walkthrough. The short is a separate, live-model
+demonstration; Reddit/YouTube uploads are owner actions using the prepared metadata.
+
 ## Architecture at a glance
 
 **Planner → ActionPlan → deterministic policy/executor → local broker → independent desktop

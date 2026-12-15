@@ -52,15 +52,32 @@ The scenario drives the real WPF Shell over named pipes:
    Strict scope, and a five-step plan targeting `sample.chart.webview2`;
 4. plan preview, validation, minimization and side-by-side layout;
 5. Watchlist VEGA → ORIN with Risk + WebView2 bridge acknowledgement;
-6. Processes/Inspector/trace close-up and capture events.
+6. Processes/Inspector/trace close-up and capture events;
+7. a second live run that must keep the same Watchlist/Risk/WebView2 host PIDs (AC-03 repeat-run
+   reuse gate; the extra raw segment is outside the 25 s edit).
 
-A provider timeout/fallback or a WPF-chart substitution is a failed capture; do not relabel it.
+A provider timeout/fallback, a WPF-chart substitution or changed PIDs on the repeat run is a failed
+capture; do not relabel it.
+
+### Clean capture stage
+
+- Ensure OBS's Display Capture source is bound to the **currently attached** monitor; a stale monitor
+  id records black. Verify the first frames before trusting a take.
+- The Windows desktop must be unlocked and interactive. If it is locked, OBS records the lock screen;
+  stop and ask the owner to sign in. Do not attempt unattended unlocking.
+- Minimise unrelated windows (browser, IDE, chat, terminal) and use a plain backdrop behind the real
+  Shell/sample windows. Do not mock the UI. The accepted take used a solid dark backdrop and an
+  editorial lower-third for the opening 6 s; both are disclosed in the evidence and publication
+  metadata.
+- Keep the display awake for the take; do not touch the desktop during capture.
 
 ## 3. Hand-off
 
 The capture test writes `demo-events-LiveShort25-*.json`; `Record-Demo.ps1` writes
-`capture-LiveShort25-*.json` and the raw recording. Zip the **whole prepared run directory** (raw,
-events, capture and `demo-preparation.json`) and return it to the engineering host:
+`capture-LiveShort25-*.json` and the raw recording. The test also writes the second live run's trace,
+PIDs and plan preview under `repeat`; the builder requires `samePids=true`. Zip the **whole prepared
+run directory** (raw, events, capture and `demo-preparation.json`) and return it to the engineering
+host:
 
 ```powershell
 Compress-Archive -Path "$run\*" -DestinationPath C:\AetherWorkspace\live-short25-capture.zip -Force
