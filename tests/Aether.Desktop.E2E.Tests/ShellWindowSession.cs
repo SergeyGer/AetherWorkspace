@@ -314,6 +314,35 @@ internal sealed class ShellWindowSession : IDisposable
         WaitForElement(CommandElement, ElementTimeout).AsTextBox().Text = command;
     }
 
+    /// <summary>Selects a result tab by its visible header.</summary>
+    public void SelectResultTab(string header) => SelectTab(header);
+
+    /// <summary>Selects the Plan preview tab and returns its read-only text.</summary>
+    public string ReadPlanPreview()
+    {
+        SelectTab("Plan preview");
+        return ReadText(WaitForElement("PlanPreviewBox", ElementTimeout));
+    }
+
+    /// <summary>Selects the Processes tab and returns its read-only text.</summary>
+    public string ReadProcesses()
+    {
+        SelectTab("Processes");
+        return ReadText(WaitForElement("ProcessesBox", ElementTimeout));
+    }
+
+    /// <summary>Restores the main Shell window after a minimized demo layout.</summary>
+    public void RestoreMainWindow()
+    {
+        var handle = WaitForMainWindowHandle();
+        if (!ShowWindow(handle, SwRestore))
+        {
+            // ShowWindow returns the previous visibility; a minimized but visible window may return
+            // false. Verify the state by checking that the window can still be located.
+            _ = WaitForElement("RunButton", ElementTimeout);
+        }
+    }
+
     /// <summary>Reads the trace/audit panel text (selects the tab first).</summary>
     public string ReadTrace()
     {
@@ -409,6 +438,7 @@ internal sealed class ShellWindowSession : IDisposable
     }
 
     private const int SwMinimize = 6;
+    private const int SwRestore = 9;
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);

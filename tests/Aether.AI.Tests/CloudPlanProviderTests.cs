@@ -36,6 +36,15 @@ public class CloudPlanProviderTests
     }
 
     [Fact]
+    public void PlannerPromptSupportsTheWebView2LiveShortInstruction()
+    {
+        Assert.Contains("sample.chart.webview2", CloudPlanProvider.PlannerPrompt, StringComparison.Ordinal);
+        Assert.Contains("open Vega analytics with Watchlist, Risk Monitor and WebView2 Chart", CloudPlanProvider.PlannerPrompt, StringComparison.Ordinal);
+        Assert.Contains("five steps", CloudPlanProvider.PlannerPrompt, StringComparison.Ordinal);
+        Assert.Contains("never substitute sample.chart", CloudPlanProvider.PlannerPrompt, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task PublicDataWithConsentReachesTransportOnce()
     {
         var (provider, transport, gateway, _) = Create();

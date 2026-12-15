@@ -53,6 +53,15 @@ OBS, copies the raw MKV and writes `capture-V151-<stamp>.json`. v1.5.1 `V151` is
 (`usedModel=false`) and includes the AI Command Center preset + WebView2 chart; `TrackA`/`TrackB`
 remain available for the historical v1.1 tracks, and Track B still requires the local provider env.
 
+## 2b. 25-second live-LLM demo (LiveShort25)
+
+`Record-Demo.ps1 -Scenario LiveShort25` captures the live PUBLIC LLM workflow with WebView2 and the
+strict scope required for the short social demo. It **fails** on deterministic fallback or a WPF
+chart substitution. Use the operator runbook
+[`docs/demo/live-short25-runbook.md`](../../docs/demo/live-short25-runbook.md); the engineering host
+builds the 16:9 and 9:16 masters with `python3 tools/demo/build_short_video.py` and
+`tools/demo/short25-timeline.json`.
+
 ## 3. Build and validate media
 
 ```powershell

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0",
+  "name": "AetherWorkspace 25s live-LLM demo",
+  "scenario": "LiveShort25",
+  "durationSeconds": 25.0,
+  "fontBold": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  "fontRegular": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  "clips": [
+    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION" },
+    { "name": "typing", "sourceEvent": "typing-started", "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION" },
+    { "name": "plan", "sourceEvent": "plan-preview", "targetStart": 6.0, "duration": 3.0, "label": "LIVE LLM PLAN" },
+    { "name": "apps", "sourceEvent": "apps-visible", "targetStart": 9.0, "duration": 4.0, "label": "POLICY VALIDATED" },
+    { "name": "sync", "sourceEvent": "ticker-vega", "targetStart": 13.0, "duration": 5.0, "label": "SYNCHRONIZED WORKSPACE" },
+    { "name": "trace", "sourceEvent": "inspector", "targetStart": 18.0, "duration": 3.0, "label": "EXECUTION TRACE" }
+  ],
+  "verticalClips": [
+    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION", "cropX": 300 },
+    { "name": "typing", "sourceEvent": "typing-started", "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION", "cropX": 300 },
+    { "name": "plan", "sourceEvent": "plan-preview", "targetStart": 6.0, "duration": 3.0, "label": "LIVE LLM PLAN", "cropX": 700 },
+    { "name": "apps-watchlist", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 0.0, "targetStart": 9.0, "duration": 1.4, "label": "POLICY VALIDATED", "cropX": 0 },
+    { "name": "apps-risk", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 1.5, "targetStart": 10.4, "duration": 1.2, "label": "POLICY VALIDATED", "cropX": 650 },
+    { "name": "apps-webview2", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 2.8, "targetStart": 11.6, "duration": 1.4, "label": "POLICY VALIDATED", "cropX": 1284 },
+    { "name": "sync", "sourceEvent": "ticker-vega", "targetStart": 13.0, "duration": 5.0, "label": "SYNCHRONIZED WORKSPACE", "cropX": 1284 },
+    { "name": "trace", "sourceEvent": "inspector", "targetStart": 18.0, "duration": 3.0, "label": "EXECUTION TRACE", "cropX": 700 }
+  ],
+  "verticalCropWidth": 608,
+  "endCard": {
+    "targetStart": 21.0,
+    "duration": 4.0,
+    "image16": "docs/demo/media/short25/endcard-16x9.png",
+    "image9": "docs/demo/media/short25/endcard-9x16.png"
+  },
+  "voiceover": [
+    { "file": "docs/demo/media/short25/voiceover/01_one-instruction.mp3", "startSeconds": 0.2, "text": "One instruction. Three independent Windows apps." },
+    { "file": "docs/demo/media/short25/voiceover/02_watch.mp3", "startSeconds": 3.45, "text": "Watch what happens." },
+    { "file": "docs/demo/media/short25/voiceover/03_live-plan.mp3", "startSeconds": 6.1, "text": "A live LLM proposes a plan." },
+    { "file": "docs/demo/media/short25/voiceover/04_policy.mp3", "startSeconds": 9.05, "text": "Policy validates and authorizes before execution." },
+    { "file": "docs/demo/media/short25/voiceover/05_sync.mp3", "startSeconds": 13.05, "text": "Select an instrument. Risk and chart update through local IPC." },
+    { "file": "docs/demo/media/short25/voiceover/06_trace.mp3", "startSeconds": 17.9, "text": "The execution trace is visible." },
+    { "file": "docs/demo/media/short25/voiceover/07_slogan.mp3", "startSeconds": 20.2, "text": "AI proposes. Policy decides. Code executes. AetherWorkspace." }
+  ]
+}
