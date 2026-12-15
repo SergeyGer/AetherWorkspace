@@ -148,8 +148,10 @@ synthetic-data/edited-for-brevity disclosure and link the evidence.
 - [x] Owner approved each exact new SHA-256 on 2026-12-15, including optional captioned export.
 - [ ] YouTube upload switched from Unlisted to Public only after owner review; Reddit post follows
   community rules (owner action; not performed by the agent).
-- [ ] Broker-restart reconnect automation, empty-selection GUI automation and actual-phone playback
-  remain NOT RUN (see evidence residual notes).
+- [x] T04 empty-selection preservation and broker-restart reconnect are automated (PR #172; T04/T04b)
+  and pass CI + physical reference-desktop runs; these post-capture hardening changes do not alter the
+  approved media bytes or the `23ea502…` capture provenance.
+- [ ] Actual-phone playback and platform overlay review remain NOT RUN (see evidence residual notes).
 
 ## Approval record
 
