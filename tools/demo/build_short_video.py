@@ -287,6 +287,13 @@ def main() -> int:
         raise RuntimeError("plan preview reports a deterministic fallback; refusing short video")
     if capture.get("rawSha256") and sha256(raw).lower() != str(capture["rawSha256"]).lower():
         raise RuntimeError("raw recording SHA-256 does not match capture manifest")
+    repeat = events.get("repeat") or capture.get("repeat")
+    if not isinstance(repeat, dict) or repeat.get("samePids") is not True:
+        raise RuntimeError("repeat-run reuse gate failed: no AC-03 evidence that the second live run kept the same PIDs")
+    if repeat.get("usedModel") is not True or repeat.get("planner") != "cloud-plan":
+        raise RuntimeError("repeat-run evidence is not a live cloud-plan run")
+    if "app=sample.chart.webview2" not in str(repeat.get("planPreview", "")):
+        raise RuntimeError("repeat-run plan did not target sample.chart.webview2")
 
     event_map = {item["name"]: parse_time(item["timestampUtc"]) for item in events.get("events", [])}
     recording_start = parse_time(capture["recordingStartedUtc"])
@@ -382,6 +389,15 @@ def main() -> int:
             "rawDurationSeconds": round(raw_duration, 3),
             "instruction": events.get("instruction"),
             "planPreview": plan_preview,
+            "repeatRun": {
+                "traceId": repeat.get("traceId"),
+                "planId": repeat.get("planId"),
+                "planner": repeat.get("planner"),
+                "usedModel": repeat.get("usedModel"),
+                "pidsBefore": repeat.get("pidsBefore"),
+                "pidsAfter": repeat.get("pidsAfter"),
+                "samePids": repeat.get("samePids"),
+            },
         },
         "edit": {
             "timeline": Path(args.timeline).name,
@@ -402,6 +418,7 @@ def main() -> int:
             "liveProviderUsed": True,
             "noDeterministicFallback": True,
             "planUsesWebView2": True,
+            "repeatRunReusedPids": True,
             "captionsBurnedIn": False,
             "ownerApproval": "pending",
         },

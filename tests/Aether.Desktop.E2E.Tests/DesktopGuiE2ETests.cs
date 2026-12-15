@@ -705,12 +705,38 @@ public sealed class DesktopGuiE2ETests
         await Hold(2);
 
         var traceText = shell.ReadTrace();
+        int[] AppPids() => Process.GetProcessesByName("Aether.SampleApps").Where(process => !process.HasExited).Select(process => process.Id)
+            .Concat(Process.GetProcessesByName("Aether.SampleApps.WebView2").Where(process => !process.HasExited).Select(process => process.Id))
+            .OrderBy(pid => pid).ToArray();
+        var firstRunPids = AppPids();
+
+        // Repeat execution gate (AC-03): a second live workflow must reuse the healthy host processes
+        // instead of spawning duplicates. The final short edit ignores this extra raw segment; the
+        // evidence records the two traces and the unchanged PID set.
+        Mark("repeat-started");
+        shell.ClickRun();
+        var repeatStatus = shell.WaitForStatus(
+            text => (text.Contains("Workflow succeeded", StringComparison.Ordinal) || IsTerminalFailure(text))
+                    && (text.Contains("Trace ", StringComparison.Ordinal) && !text.Contains(traceId, StringComparison.Ordinal)),
+            ShellWindowSession.WorkflowTimeout,
+            "repeat live short workflow result");
+        Assert.True(
+            repeatStatus.Contains("Workflow succeeded", StringComparison.Ordinal),
+            "The repeat live short workflow failed:" + Environment.NewLine + repeatStatus);
+        var repeatTraceId = ExtractTraceId(repeatStatus);
+        var repeatPlanPreview = shell.ReadPlanPreview();
+        Assert.Contains("planner=cloud-plan", repeatPlanPreview, StringComparison.Ordinal);
+        Assert.Contains("usedModel=True", repeatPlanPreview, StringComparison.Ordinal);
+        Assert.Contains("app=sample.chart.webview2", repeatPlanPreview, StringComparison.Ordinal);
+        var afterRepeatPids = AppPids();
+        Assert.Equal(firstRunPids, afterRepeatPids);
+        var repeatPlanId = Regex.Match(repeatPlanPreview, @"(?:^|\n)plan=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
+        Mark("repeat-succeeded", "pids-unchanged=" + string.Join(",", afterRepeatPids));
+        await Hold(2);
         Mark("capture-complete");
         await Hold(1);
 
-        var sampleProcesses = Process.GetProcessesByName("Aether.SampleApps").Where(process => !process.HasExited).ToArray();
-        var webView2Processes = Process.GetProcessesByName("Aether.SampleApps.WebView2").Where(process => !process.HasExited).ToArray();
-        var allPids = sampleProcesses.Select(process => process.Id).Concat(webView2Processes.Select(process => process.Id)).ToArray();
+        var allPids = afterRepeatPids;
         var planId = Regex.Match(planPreview, @"(?:^|\n)plan=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
         var providerModel = Regex.Match(planPreview, @"providerModel=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
         var provider = providerModel.Split('/', 2)[0];
@@ -747,6 +773,17 @@ public sealed class DesktopGuiE2ETests
             webView2 = true,
             instruction = LiveShortInstruction,
             planPreview,
+            repeat = new
+            {
+                traceId = repeatTraceId,
+                planId = repeatPlanId,
+                planner = "cloud-plan",
+                usedModel = true,
+                pidsBefore = firstRunPids,
+                pidsAfter = afterRepeatPids,
+                samePids = firstRunPids.SequenceEqual(afterRepeatPids),
+                planPreview = repeatPlanPreview,
+            },
             events,
         };
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(eventsPath))!);
