@@ -361,11 +361,8 @@ internal sealed class ShellWindowSession : IDisposable
     /// <summary>Sets every application selection checkbox through UIA and returns the row count.</summary>
     public int SetAllAppSelections(bool selected)
     {
-        // Bring the Shell to the foreground first; a mouse click on an inactive window only
-        // activates it. DataGridCheckBoxColumn then needs a real checkbox click so the focused
-        // cell commits the TwoWay IsSelected binding used by refresh.
-        Window.SetForeground();
-        Thread.Sleep(150);
+        // Toggle through UIA. Row objects are now updated in place (never cleared/re-added), so the
+        // checkbox binding and any in-progress edit stay attached across the 800 ms refresh poll.
         var grid = WaitForElement("AppsGrid", ElementTimeout);
         var boxes = grid.FindAllDescendants(criteria => criteria.ByControlType(ControlType.CheckBox));
         foreach (var box in boxes)
@@ -373,8 +370,8 @@ internal sealed class ShellWindowSession : IDisposable
             var checkBox = box.AsCheckBox();
             if ((checkBox.IsChecked == true) != selected)
             {
-                checkBox.Click(moveMouse: false);
-                Thread.Sleep(100);
+                checkBox.IsChecked = selected;
+                Thread.Sleep(80);
             }
         }
 
