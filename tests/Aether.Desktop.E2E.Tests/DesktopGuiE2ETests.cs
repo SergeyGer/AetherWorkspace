@@ -144,7 +144,7 @@ public sealed class DesktopGuiE2ETests
         Assert.Contains(LocalSummaryProviderLine, run.TraceText, StringComparison.Ordinal);
         Assert.Contains("output classification: RESTRICTED", run.TraceText, StringComparison.Ordinal);
         Assert.Contains("deterministic-grammar", run.TraceText, StringComparison.Ordinal);
-        Assert.Contains("model=False", run.TraceText, StringComparison.Ordinal);
+        Assert.Contains("usedModel=false", run.TraceText, StringComparison.Ordinal);
         Assert.Contains("chain valid=True", run.TraceText, StringComparison.Ordinal);
 
         // No external or cloud provider success is visible anywhere in the run surfaces.
@@ -485,8 +485,8 @@ public sealed class DesktopGuiE2ETests
         var summary = shell.WaitForSummary(text => text.Contains("Private summary", StringComparison.Ordinal), ShellWindowSession.SummaryTimeout, "private summary");
         Assert.Contains("Private summary", summary, StringComparison.Ordinal);
         traceText = shell.ReadTrace();
-        usedModel = traceText.Contains("deterministic-grammar, model=False", StringComparison.Ordinal) ? false
-            : traceText.Contains("cloud-plan, model=True", StringComparison.Ordinal) ? true
+        usedModel = traceText.Contains("deterministic-grammar, usedModel=false", StringComparison.Ordinal) ? false
+            : traceText.Contains("cloud-plan, usedModel=true", StringComparison.Ordinal) ? true
             : throw new Xunit.Sdk.XunitException("The captured trace does not expose truthful planner provenance: " + traceText);
         if (string.Equals(scenario, "TrackB", StringComparison.OrdinalIgnoreCase))
         {
@@ -700,6 +700,19 @@ public sealed class DesktopGuiE2ETests
             Assert.Contains(pid.ToString(System.Globalization.CultureInfo.InvariantCulture), processesBeforeLayout, StringComparison.Ordinal);
         }
 
+        var planPreview = shell.ReadPlanPreview();
+        Assert.Contains("planner=cloud-plan", planPreview, StringComparison.Ordinal);
+        Assert.Contains("usedModel=True", planPreview, StringComparison.Ordinal);
+        Assert.Contains("validation=PASS", planPreview, StringComparison.Ordinal);
+        Assert.Contains("authorization=PASS", planPreview, StringComparison.Ordinal);
+        Assert.Contains("execution=success", planPreview, StringComparison.Ordinal);
+        Assert.Contains("providerModel=openai/gpt-4o-mini", planPreview, StringComparison.Ordinal);
+        Assert.Contains("app=sample.chart.webview2", planPreview, StringComparison.Ordinal);
+        Assert.DoesNotContain("app=sample.chart\n", planPreview, StringComparison.Ordinal);
+        Assert.DoesNotContain("usedModel=False", planPreview, StringComparison.Ordinal);
+        Mark("plan-preview");
+        await Hold(4);
+
         // FIX-03/T09: the recorded stage timeline must prove validation + whole-plan authorization
         // happened before the first execution stage; no fabricated ordering.
         var timelineText = shell.ReadTimeline();
@@ -734,19 +747,6 @@ public sealed class DesktopGuiE2ETests
         Assert.NotEmpty(stageRunId);
         Mark("stage-timeline", stageRunId);
         await Hold(2);
-
-        var planPreview = shell.ReadPlanPreview();
-        Assert.Contains("planner=cloud-plan", planPreview, StringComparison.Ordinal);
-        Assert.Contains("usedModel=True", planPreview, StringComparison.Ordinal);
-        Assert.Contains("validation=PASS", planPreview, StringComparison.Ordinal);
-        Assert.Contains("authorization=PASS", planPreview, StringComparison.Ordinal);
-        Assert.Contains("execution=success", planPreview, StringComparison.Ordinal);
-        Assert.Contains("providerModel=openai/gpt-4o-mini", planPreview, StringComparison.Ordinal);
-        Assert.Contains("app=sample.chart.webview2", planPreview, StringComparison.Ordinal);
-        Assert.DoesNotContain("app=sample.chart\n", planPreview, StringComparison.Ordinal);
-        Assert.DoesNotContain("usedModel=False", planPreview, StringComparison.Ordinal);
-        Mark("plan-preview");
-        await Hold(4);
 
         var layout = await operatorClient.ArrangeWindowsAsync("side-by-side", traceId);
         Assert.True(layout.Applied, "The live demo layout was not applied: " + layout.DenialCode + " " + layout.DenialMessage);
@@ -784,10 +784,10 @@ public sealed class DesktopGuiE2ETests
         }
 
         Mark("processes");
-        await Hold(2);
+        await Hold(3.5);
         shell.SelectResultTab("Inspector");
         Mark("inspector");
-        await Hold(3.5);
+        await Hold(2.5);
         shell.SelectResultTab("Trace / audit");
         Mark("trace");
         await Hold(2);

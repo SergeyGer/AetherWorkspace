@@ -102,7 +102,7 @@ public partial class MainWindow : Window
             _endpoint = LoadEndpoint();
             BackendModeText.Text = $"{_endpoint.Transport} (local IPC only)";
             await ConnectAsync();
-            await RefreshApplicationsAsync();
+            await RefreshApplicationsAsync(announce: true);
             _runtimeTimer.Start();
             UpdateConfigurationHint();
         }

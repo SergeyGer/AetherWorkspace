@@ -181,8 +181,7 @@
                        Foreground="#FF6B6B6B" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,4" />
             <TextBlock x:Name="ConfigurationHintText" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
                        Foreground="#FF2D6CDF"
-                       AutomationProperties.AutomationId="ConfigurationHintText"
-                       AutomationProperties.Name="Requested planner configuration" />
+                       AutomationProperties.AutomationId="ConfigurationHintText" />
             <DockPanel LastChildFill="True">
               <TextBlock Text="Template:" Style="{StaticResource Caption}" VerticalAlignment="Center" />
               <ComboBox x:Name="SavedInstructionsCombo" Width="290" Margin="4,0,10,0"
