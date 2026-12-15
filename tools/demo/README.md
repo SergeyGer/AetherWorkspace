@@ -53,14 +53,36 @@ OBS, copies the raw MKV and writes `capture-V151-<stamp>.json`. v1.5.1 `V151` is
 (`usedModel=false`) and includes the AI Command Center preset + WebView2 chart; `TrackA`/`TrackB`
 remain available for the historical v1.1 tracks, and Track B still requires the local provider env.
 
-## 2b. 25-second live-LLM demo (LiveShort25)
+## 2b. 25-second live-LLM demo (LiveShort25, v1.1)
 
 `Record-Demo.ps1 -Scenario LiveShort25` captures the live PUBLIC LLM workflow with WebView2 and the
-strict scope required for the short social demo. It **fails** on deterministic fallback or a WPF
-chart substitution. Use the operator runbook
-[`docs/demo/live-short25-runbook.md`](../../docs/demo/live-short25-runbook.md); the engineering host
-builds the 16:9 and 9:16 masters with `python3 tools/demo/build_short_video.py` and
-`tools/demo/short25-timeline.json`.
+strict scope required for the short social demo. It **fails** on deterministic fallback, a WPF chart
+substitution, missing Run click, stale/contradictory runtime state, unordered/missing stage timeline
+or a repeat PID-set change. Use the operator runbook
+[`docs/demo/live-short25-runbook.md`](../../docs/demo/live-short25-runbook.md).
+
+The v1.1 builder is a real-UI scene compositor driven by
+[`short25-timeline.json`](short25-timeline.json):
+
+```bash
+python3 tools/demo/build_short_video.py \
+  --capture <capture-LiveShort25-*.json> \
+  --events  <demo-events-LiveShort25-*.json> \
+  --raw     <raw-LiveShort25-*.mp4> \
+  --output-dir docs/assets \
+  --approval approved-both --approval-date 2026-12-15
+```
+
+It validates the live/WebView2 plan, fresh authoritative runtime states, ordered stage timeline,
+Run-click evidence and repeat PID reuse; then renders both masters plus the optional captioned 16:9
+variant, thumbnails, `EN-v1.1.srt` and a sanitized manifest. Outputs are
+`AetherWorkspace_Demo_25s_16x9_v1.1.mp4`, `AetherWorkspace_Demo_25s_9x16_v1.1.mp4`,
+`AetherWorkspace_Demo_25s_16x9_v1.1_captioned.mp4`, `thumbnail-*-v1.1.png`,
+`EN-v1.1.srt`, `AetherWorkspace_Demo_25s_v1.1_manifest.json`. Canonical unsuffixed assets are
+byte-identical copies created for publication; v1.0 is archived under `docs/assets/archive/v1.0/`.
+Builder approval is recorded in the manifest only; do not publish new media until the owner approves
+each exact new SHA-256. `--work-dir` keeps per-scene intermediates; `--raw`/`--events` override the
+capture paths.
 
 ## 3. Build and validate media
 

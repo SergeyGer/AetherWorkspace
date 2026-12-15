@@ -47,20 +47,27 @@ continuous synthetic English voiceover and truthful deterministic provenance (`u
 
 ### 25-second live-LLM short
 
-A complementary live-model demo: one typed instruction → a real `cloud-plan` (`usedModel=true`,
-`openai/gpt-4o-mini`) → deterministic validation/authorization → Watchlist, Risk and the independent
-WebView2 chart synchronized VEGA→ORIN, with named-pipe transport, trace and process IDs in the
-Processes view. 25.0 s, PUBLIC synthetic data, synthetic English voiceover, no burned captions.
+A complementary live-model demo, corrected to v1.1 (final quality correction): one typed
+instruction → a real `cloud-plan` (`usedModel=true`, `openai/gpt-4o-mini`) → deterministic
+validation and whole-plan authorization before execution → Watchlist, Risk and the independent
+WebView2 chart launched and synchronized VEGA→ORIN, with named-pipe transport, trace, current PIDs
+and fresh broker health in Applications/Processes. 25.0 s, PUBLIC synthetic data, synthetic English
+voiceover, no burned captions. The recorded field state shows all three selected apps `HEALTHY`
+(PIDs 22640, 27836, 25680), the legacy WPF chart `STOPPED`, and a read-only stage timeline; the
+vertical cut uses same-frame stacked Watchlist/Risk/WebView2 bands for the sync.
 
 ▶ **[Landscape master (16:9)](docs/assets/AetherWorkspace_Demo_25s_16x9.mp4)** ·
 **[Vertical Short (9:16)](docs/assets/AetherWorkspace_Demo_25s_9x16.mp4)** ·
+[optional captioned 16:9](docs/assets/AetherWorkspace_Demo_25s_16x9_v1.1_captioned.mp4) ·
 [thumbnail](docs/assets/thumbnail-16x9.png) ·
 [EN.srt](docs/assets/EN.srt) ·
-[acceptance evidence](docs/testing/evidence/2026-12-15-live-short25-gate.md) ·
+[v1.1 acceptance evidence](docs/testing/evidence/2026-12-15-live-short25-v1.1-gate.md) ·
 [publication metadata](docs/demo/live-short25-publication.md).
 
 The v1.5.2 hero above remains the full walkthrough. The short is a separate, live-model
-demonstration; Reddit/YouTube uploads are owner actions using the prepared metadata.
+demonstration; Reddit/YouTube uploads are owner actions using the prepared metadata. The previous
+v1.0 short is preserved under [`docs/assets/archive/v1.0/`](docs/assets/archive/v1.0/README.md);
+its approval does not carry forward.
 
 ## Architecture at a glance
 

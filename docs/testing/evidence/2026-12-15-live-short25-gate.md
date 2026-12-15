@@ -1,5 +1,11 @@
 # 25-second live-LLM demo — acceptance evidence (2026-12-15)
 
+> **Historical v1.0 evidence.** The v1.0 masters/thumbnails/SRT/manifest were moved unchanged to
+> [`docs/assets/archive/v1.0/`](../../assets/archive/v1.0/README.md) when the owner approved the v1.1
+> final-quality-correction release on 2026-12-15. Canonical `docs/assets/` names now hold the v1.1
+> assets; the hashes and approval below apply only to the archived v1.0 bytes and were not copied
+> forward. Current evidence: [`2026-12-15-live-short25-v1.1-gate.md`](2026-12-15-live-short25-v1.1-gate.md).
+
 Physical Windows 11 capture and dual-aspect edit for issue **#156**:
 `AetherWorkspace_Demo_25s_16x9.mp4` (landscape master) and
 `AetherWorkspace_Demo_25s_9x16.mp4` (independently reframed vertical Short).
@@ -26,7 +32,7 @@ Physical Windows 11 capture and dual-aspect edit for issue **#156**:
 | OBS/libobs | 1920×1080 output, 30 fps, H.264 + AAC |
 
 Raw events, capture manifest and the live plan preview are in the local run directory; the public
-sanitized record is [`docs/assets/AetherWorkspace_Demo_25s_manifest.json`](../../assets/AetherWorkspace_Demo_25s_manifest.json).
+sanitized record is [`docs/assets/archive/v1.0/AetherWorkspace_Demo_25s_manifest.json`](../../assets/archive/v1.0/AetherWorkspace_Demo_25s_manifest.json) (v1.0; current manifest: [`docs/assets/AetherWorkspace_Demo_25s_manifest.json`](../../assets/AetherWorkspace_Demo_25s_manifest.json)).
 Credentials, endpoint URLs and raw media are not public.
 
 ### Capture notes and rejected take
@@ -55,12 +61,12 @@ Credentials, endpoint URLs and raw media are not public.
 
 | File | Description | SHA-256 |
 |---|---|---|
-| `docs/assets/AetherWorkspace_Demo_25s_16x9.mp4` | 1920×1080, 30 fps, H.264 yuv420p, AAC 48 kHz stereo, 25.000 s, 1.55 MB | `be2a7fc6b2b63d4904330f67d7c754681bc1c058057ea5d4790d04c54741dfdf` |
-| `docs/assets/AetherWorkspace_Demo_25s_9x16.mp4` | 1080×1920, 30 fps, H.264 yuv420p, AAC 48 kHz stereo, 25.000 s, 1.74 MB | `532a57663f31553f50aa6616cb561017dc7846da81965006452a7405492ff96e` |
-| `docs/assets/thumbnail-16x9.png` | 1280×720 landscape thumbnail | `3dc3c9c5ee905ee951bf16bd1fa1ca267dff3e8a6b30f4b0964d174cb944354f` |
-| `docs/assets/thumbnail-9x16.png` | 1080×1920 vertical thumbnail | `c45474cf9db1c987e420f484f4f78759b84e06b3e3fa1411ad584a812dd89fd5` |
-| `docs/assets/EN.srt` | English subtitle/speech sidecar (not burned in) | `4d8f61a46e909ed312799e92b72f91fb458a72c4551da189c03999b3731ca2bd` |
-| `docs/assets/AetherWorkspace_Demo_25s_manifest.json` | Sanitized capture/edit/probe/approval manifest (`ownerApproval=approved-both`) | `99b2043743f88ba551863f331618034448fcba3613811195896b06a27014276c` |
+| `docs/assets/archive/v1.0/AetherWorkspace_Demo_25s_16x9.mp4` | 1920×1080, 30 fps, H.264 yuv420p, AAC 48 kHz stereo, 25.000 s, 1.55 MB | `be2a7fc6b2b63d4904330f67d7c754681bc1c058057ea5d4790d04c54741dfdf` |
+| `docs/assets/archive/v1.0/AetherWorkspace_Demo_25s_9x16.mp4` | 1080×1920, 30 fps, H.264 yuv420p, AAC 48 kHz stereo, 25.000 s, 1.74 MB | `532a57663f31553f50aa6616cb561017dc7846da81965006452a7405492ff96e` |
+| `docs/assets/archive/v1.0/thumbnail-16x9.png` | 1280×720 landscape thumbnail | `3dc3c9c5ee905ee951bf16bd1fa1ca267dff3e8a6b30f4b0964d174cb944354f` |
+| `docs/assets/archive/v1.0/thumbnail-9x16.png` | 1080×1920 vertical thumbnail | `c45474cf9db1c987e420f484f4f78759b84e06b3e3fa1411ad584a812dd89fd5` |
+| `docs/assets/archive/v1.0/EN.srt` | English subtitle/speech sidecar (not burned in) | `4d8f61a46e909ed312799e92b72f91fb458a72c4551da189c03999b3731ca2bd` |
+| `docs/assets/archive/v1.0/AetherWorkspace_Demo_25s_manifest.json` | Sanitized capture/edit/probe/approval manifest (`ownerApproval=approved-both`) | `99b2043743f88ba551863f331618034448fcba3613811195896b06a27014276c` |
 | `docs/demo/media/short25/narration-25s.mp3` | Mixed synthetic English narration master | `b39b54f2d7a80ffe7b7c8486338b386c5d63b9e816b554916a2c0f95c84a8724` |
 
 Validation: integrated loudness **−16.0 LUFS**, true peak **−1.9 dBFS** (target ≈ −16 LUFS, ≤ −1 dBTP);
@@ -83,8 +89,8 @@ in; speech is carried by the voiceover and `EN.srt`, with editorial labels and a
 
 ## Approval record
 
-- Landscape (`AetherWorkspace_Demo_25s_16x9.mp4`): **approved — 2026-12-15**
-- Vertical Short (`AetherWorkspace_Demo_25s_9x16.mp4`): **approved — 2026-12-15**
+- Landscape (`archive/v1.0/AetherWorkspace_Demo_25s_16x9.mp4`): **approved — 2026-12-15**
+- Vertical Short (`archive/v1.0/AetherWorkspace_Demo_25s_9x16.mp4`): **approved — 2026-12-15**
 - Approved by: project owner (`SergeyGer`), explicit in-session approval for the GitHub Quick Demo
   and the prepared publication metadata; manifest `ownerApproval=approved-both`.
 - External uploads (Reddit/YouTube): **not performed** by the agent; they remain owner actions using
@@ -108,5 +114,5 @@ python3 tools/demo/build_short_video.py \
 ```
 
 The builder refuses non-live captures, missing WebView2 scope, or missing repeat-run reuse evidence.
-Timeline/editorial choices are in `tools/demo/short25-timeline.json`; voiceover sources, end cards
-and the mixed narration are under `docs/demo/media/short25/`.
+The v1.0 build inputs and timeline are preserved in git history at the v1.0 merge
+(`7c39097`/`25a9a698`); the current builder/timeline implement v1.1 (see the v1.1 evidence).

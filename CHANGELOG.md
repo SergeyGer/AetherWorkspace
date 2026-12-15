@@ -3,19 +3,53 @@
 All notable changes to this reference implementation are recorded here. Version labels follow the
 implementation-plan milestones; release assets are published on GitHub Releases.
 
-## [Unreleased] — 25-second live-LLM social demo
+## [Unreleased] — v1.1 final quality correction (25-second live demo)
 
-- Live-planner contract for the 25 s short: the new WebView2 instruction produces a five-step
-  `cloud-plan` (`usedModel=true`, `openai/gpt-4o-mini`) with Watchlist, Risk and
-  `sample.chart.webview2`; strict selection, no fallback/WPF-chart substitution.
-- Shell provenance now shows provider/model and egress counts; `LiveShort25` capture verifies live
-  planning, VEGA→ORIN updates, three distinct PIDs and a repeat run that reuses the same PIDs.
-- Adds `AetherWorkspace_Demo_25s_16x9.mp4` and `AetherWorkspace_Demo_25s_9x16.mp4` (25.0 s,
-  synthetic English voiceover, labels/end card, thumbnails, EN.srt, sanitized manifest) plus the
-  repeatable capture/edit tooling and operator/evidence docs.
-- Evidence: `docs/testing/evidence/2026-12-15-live-short25-gate.md`; publication metadata:
-  `docs/demo/live-short25-publication.md`. No runtime behaviour change outside planner prompt,
-  provenance display and demo tooling.
+Corrective release for #165 (FIX-01/02/03, VID-01–06, QA-01); earlier #156 remains historical. All
+commits/tests/docs are English.
+
+- **FIX-01 (P0) — authoritative live app state:** broker health probe now exposes a per-app
+  runtime snapshot (STARTING/HEALTHY/UNRESPONSIVE/EXITED/STOPPED/UNKNOWN, current PID only while
+  live+registered, historical last PID, instance/freshness/reason). Shell maps it once for
+  Applications and Processes, refreshes after every terminal/manual lifecycle and via 800 ms polling,
+  serializes refresh generations against slow older snapshots, preserves selections including
+  intentionally empty, shows STALE/UNKNOWN instead of healthy/stopped on missing data, labels
+  historical execution PIDs separately, and retries registration on connection failure while staying
+  STALE. Applications now shows readable names/status/PID; Processes keeps transport, requested mode,
+  trace, planner/model, current app PIDs and legacy-chart STOPPED visible without scrolling.
+- **FIX-02 (P1) — truthful provenance:** live requested-configuration hint; preset status historical
+  only; actual planner/usedModel/providerModel from result/stage events; fallback labelled
+  deterministic with `providerModel=none`; new/denied runs clear prior preview/validation; preset
+  status no longer masks stale planner wording.
+- **FIX-03 (P1) — causal evidence:** genuine ordered stage events (CLASSIFYING → PLANNING →
+  VALIDATING → AUTHORIZING → EXECUTING → COMPLETED) with run/trace/plan/sequence/provider provenance;
+  validation and whole-plan authorization before first handler; denied/invalid/unsupported plans
+  produce zero handlers and no execution stages; terminal states distinguish DENIED/FAILED/CANCELLED/
+  COMPLETED; read-only Timeline fits all rows; unsupported/invalid commands are DENIED, provider
+  failures FAILED.
+- **Video v1.1 (VID-01–06):** landscape tracked real-UI close-ups (instruction + Run click effect,
+  plan, recorded Timeline, Processes) and full workspace; vertical independently reframed with split
+  instruction crops, plan/Timeline/Processes close-ups and **same-frame stacked Watchlist / Risk /
+  WebView2 bands** during launch and VEGA→ORIN; only the four approved labels in reserved negative
+  space; larger v1.1 end card with 4.0 s URL; optional captioned 16:9 Reddit export; no editorial
+  lower-third over status.
+- **New approved assets (owner approved exact SHA-256 values 2026-12-15):**
+  `AetherWorkspace_Demo_25s_16x9_v1.1.mp4` (`47018894…`), `AetherWorkspace_Demo_25s_9x16_v1.1.mp4`
+  (`aeb03cad…`), `AetherWorkspace_Demo_25s_16x9_v1.1_captioned.mp4` (`f4b69c36…`), v1.1 thumbnails,
+  `EN-v1.1.srt`, and `AetherWorkspace_Demo_25s_v1.1_manifest.json`. Canonical unsuffixed master/
+  manifest names are byte-identical copies; v1.0 files are archived unchanged under
+  `docs/assets/archive/v1.0/` with their original hashes and approval. See
+  `docs/testing/evidence/2026-12-15-live-short25-v1.1-gate.md` and
+  `docs/demo/live-short25-publication.md`.
+- **Tests:** new portable `Aether.Shell.Core.Tests` (T01/T02/T05 unit), executor/workflow stage-order
+  and denial tests (T06), broker runtime projection tests, real-WPF-Shell GUI gates T03/T04/T05, and
+  T09 capture assertions (Run click, authoritative convergence, stage order, repeat sorted PID-set
+  equality, 10-row timeline). CI required checks green on merge heads #166–#170. Residual NOT RUN
+  items are listed in the evidence: broker-restart reconnect automation, empty-selection GUI
+  automation, actual-phone playback/platform overlay review.
+- **Docs:** README Quick Demo, assets README (+ archive), narration script, runbook, publication
+  metadata, CHANGELOG, tools/demo README and Wiki pages updated; v1.5.2 walkthrough unchanged.
+  Raw capture and credentials remain local; Reddit/YouTube uploads are owner actions.
 
 ## [v1.5.2] — Hero intro/outro presentation patch
 
