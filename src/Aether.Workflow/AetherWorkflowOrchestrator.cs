@@ -78,10 +78,14 @@ public sealed class AetherWorkflowOrchestrator
 
         void emitPlanningFailure(WorkflowStageOutcome requestedOutcome, string? code)
         {
+            // An unsupported/invalid command or output is a deterministic refusal (DENIED), not a
+            // provider outage (FAILED). Provider availability/timeout/internal failures stay FAILED.
+            var providerFailure = !string.IsNullOrWhiteSpace(code)
+                && code is not (AetherErrorCodes.AiCommandUnsupported or AetherErrorCodes.AiOutputInvalid)
+                && AetherErrorCodes.GetDenialCategory(code) is DenialCategory.ProviderUnavailable or DenialCategory.InternalError;
             var outcome = requestedOutcome == WorkflowStageOutcome.Cancelled
                 ? WorkflowStageOutcome.Cancelled
-                : !string.IsNullOrWhiteSpace(code)
-                  && AetherErrorCodes.GetDenialCategory(code) is DenialCategory.ProviderUnavailable or DenialCategory.InternalError
+                : providerFailure
                     ? WorkflowStageOutcome.Failed
                     : WorkflowStageOutcome.Denied;
             emitter.Emit(WorkflowStage.Planning, outcome, code);
