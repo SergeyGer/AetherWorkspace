@@ -3,6 +3,20 @@
 All notable changes to this reference implementation are recorded here. Version labels follow the
 implementation-plan milestones; release assets are published on GitHub Releases.
 
+## [Unreleased] — 25-second live-LLM social demo
+
+- Live-planner contract for the 25 s short: the new WebView2 instruction produces a five-step
+  `cloud-plan` (`usedModel=true`, `openai/gpt-4o-mini`) with Watchlist, Risk and
+  `sample.chart.webview2`; strict selection, no fallback/WPF-chart substitution.
+- Shell provenance now shows provider/model and egress counts; `LiveShort25` capture verifies live
+  planning, VEGA→ORIN updates, three distinct PIDs and a repeat run that reuses the same PIDs.
+- Adds `AetherWorkspace_Demo_25s_16x9.mp4` and `AetherWorkspace_Demo_25s_9x16.mp4` (25.0 s,
+  synthetic English voiceover, labels/end card, thumbnails, EN.srt, sanitized manifest) plus the
+  repeatable capture/edit tooling and operator/evidence docs.
+- Evidence: `docs/testing/evidence/2026-12-15-live-short25-gate.md`; publication metadata:
+  `docs/demo/live-short25-publication.md`. No runtime behaviour change outside planner prompt,
+  provenance display and demo tooling.
+
 ## [v1.5.2] — Hero intro/outro presentation patch
 
 - Adds the previous narrated hero's intro and outro cards/voiceover to the reviewed v1.5.1 V151 video.

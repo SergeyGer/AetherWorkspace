@@ -6,16 +6,16 @@
   "fontBold": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
   "fontRegular": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
   "clips": [
-    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION" },
-    { "name": "typing", "sourceEvent": "typing-started", "sourceOffsetSeconds": 0.45, "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION" },
+    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION", "lowerThird": "One instruction. Three apps." },
+    { "name": "typing", "sourceEvent": "typing-started", "sourceOffsetSeconds": 0.45, "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION", "lowerThird": "Watch what happens." },
     { "name": "plan", "sourceEvent": "plan-preview", "targetStart": 6.0, "duration": 3.0, "label": "LIVE LLM PLAN" },
     { "name": "apps", "sourceEvent": "apps-visible", "targetStart": 9.0, "duration": 4.0, "label": "POLICY VALIDATED" },
     { "name": "sync", "sourceEvent": "ticker-vega", "targetStart": 13.0, "duration": 5.0, "label": "SYNCHRONIZED WORKSPACE" },
     { "name": "trace", "sourceEvent": "processes", "targetStart": 18.0, "duration": 3.0, "label": "EXECUTION TRACE" }
   ],
   "verticalClips": [
-    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION", "cropX": 300 },
-    { "name": "typing", "sourceEvent": "typing-started", "sourceOffsetSeconds": 0.45, "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION", "cropX": 300 },
+    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION", "cropX": 300, "verticalLowerThirdBar": true },
+    { "name": "typing", "sourceEvent": "typing-started", "sourceOffsetSeconds": 0.45, "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION", "cropX": 300, "verticalLowerThirdBar": true },
     { "name": "plan", "sourceEvent": "plan-preview", "targetStart": 6.0, "duration": 3.0, "label": "LIVE LLM PLAN", "cropX": 700 },
     { "name": "apps-watchlist", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 0.0, "targetStart": 9.0, "duration": 1.4, "label": "POLICY VALIDATED", "cropX": 0 },
     { "name": "apps-risk", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 1.5, "targetStart": 10.4, "duration": 1.2, "label": "POLICY VALIDATED", "cropX": 650 },
