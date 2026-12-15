@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Aether.Workflow\Aether.Workflow.csproj" />
+    <ProjectReference Include="..\Aether.Shell.Core\Aether.Shell.Core.csproj" />
     <ProjectReference Include="..\Aether.Broker.Client\Aether.Broker.Client.csproj" />
     <ProjectReference Include="..\Aether.Contracts\Aether.Contracts.csproj" />
     <ProjectReference Include="..\Aether.Security\Aether.Security.csproj" />

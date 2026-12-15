@@ -5,7 +5,9 @@ using System.Text.RegularExpressions;
 using Aether.Broker.Client;
 using Aether.Contracts;
 using Aether.Contracts.Broker;
+using Aether.Contracts.V1;
 using Aether.Security.Audit;
+using Aether.Shell.Core;
 using Aether.Testing;
 using FlaUI.Core.AutomationElements;
 using Xunit;
@@ -472,6 +474,7 @@ public sealed class DesktopGuiE2ETests
 
         await Hold(5);
         shell.ClickRun();
+        Mark("run-click");
         Mark("workflow-started");
         var status = shell.WaitForStatus(
             text => text.Contains("Workflow succeeded", StringComparison.Ordinal) || IsTerminalFailure(text),
@@ -619,10 +622,11 @@ public sealed class DesktopGuiE2ETests
 
         _ = shell.WaitForBackendModeContaining("named-pipe", ShellWindowSession.BackendTimeout);
         shell.WaitForStatus(text => text.Contains("Registered", StringComparison.Ordinal), ShellWindowSession.RegistrationTimeout, "shell registration");
-        shell.WaitForStatus(
-            text => text.Contains("Application catalog refreshed", StringComparison.Ordinal),
+        shell.WaitForAppsObservation(
+            text => text.Contains("Broker state observed", StringComparison.Ordinal),
             ShellWindowSession.ElementTimeout,
-            "application catalog");
+            "initial broker runtime observation");
+        await using var operatorClient = await broker.CreateOperatorClientAsync();
 
         // Preset selects Watchlist, Risk and the WebView2 chart in Strict scope; then enable PUBLIC
         // synthetic data, explicit consent and the live planner AFTER the preset (the preset resets
@@ -643,6 +647,7 @@ public sealed class DesktopGuiE2ETests
         await Hold(1.5);
 
         shell.ClickRun();
+        Mark("run-click");
         Mark("workflow-started");
         var status = shell.WaitForStatus(
             text => text.Contains("Workflow succeeded", StringComparison.Ordinal) || IsTerminalFailure(text),
@@ -655,18 +660,94 @@ public sealed class DesktopGuiE2ETests
         Mark("workflow-succeeded");
         await Hold(1);
 
+        // FIX-01/T09: wait for the Shell's authoritative broker refresh and verify both views
+        // converge to the same three HEALTHY PIDs; a STOPPED/live-PID contradiction fails the take.
+        shell.WaitForAppsObservation(
+            text => text.Contains("healthy 3/4", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(15),
+            "three selected apps healthy in Applications after live workflow");
+        Mark("apps-healthy");
+        var health = await operatorClient.HealthProbeAsync();
+        var selection = new[] { "sample.watchlist", "sample.risk", "sample.chart.webview2" };
+        foreach (var appId in selection)
+        {
+            var runtime = health.AppRuntime.Single(item => item.AppId == appId);
+            Assert.Equal(AppRuntimeState.Healthy, runtime.State);
+            Assert.True(runtime.CurrentProcessId > 0, appId + " must expose a current PID");
+            Assert.True(runtime.Registered, appId + " must be registered");
+        }
+
+        Assert.Equal(AppRuntimeState.Stopped, health.AppRuntime.Single(item => item.AppId == "sample.chart").State);
+        var firstRuntimePids = selection.ToDictionary(
+            appId => appId,
+            appId => health.AppRuntime.Single(item => item.AppId == appId).CurrentProcessId);
+        Assert.Equal(3, firstRuntimePids.Values.Distinct().Count());
+        var appsObservation = shell.ReadAppsObservation();
+        var appsGridText = shell.ReadAppsGridText();
+        var processesBeforeLayout = shell.ReadProcesses();
+        foreach (var appId in selection)
+        {
+            Assert.Contains($"{appId}  status=HEALTHY  pid={firstRuntimePids[appId]}", processesBeforeLayout, StringComparison.Ordinal);
+            Assert.DoesNotContain($"{appId}  status=STOPPED", processesBeforeLayout, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("sample.chart  status=STOPPED  pid=n/a", processesBeforeLayout, StringComparison.Ordinal);
+        Assert.Contains("HEALTHY", appsGridText, StringComparison.Ordinal);
+        Assert.Contains("STOPPED", appsGridText, StringComparison.Ordinal);
+        foreach (var pid in firstRuntimePids.Values)
+        {
+            Assert.Contains(pid.ToString(System.Globalization.CultureInfo.InvariantCulture), appsGridText, StringComparison.Ordinal);
+            Assert.Contains(pid.ToString(System.Globalization.CultureInfo.InvariantCulture), processesBeforeLayout, StringComparison.Ordinal);
+        }
+
+        // FIX-03/T09: the recorded stage timeline must prove validation + whole-plan authorization
+        // happened before the first execution stage; no fabricated ordering.
+        var timelineText = shell.ReadTimeline();
+        var stageRows = timelineText.Split(Environment.NewLine)
+            .Select(line => StageTimelineFormatter.TryParseEventLine(line, out var row) ? row : null)
+            .Where(row => row is not null)
+            .Select(row => row!)
+            .ToArray();
+        Assert.NotEmpty(stageRows);
+        int StageIndex(string stage, string outcome) => Array.FindIndex(stageRows, row => row.Stage == stage && row.Outcome == outcome);
+        var validatingStarted = StageIndex("VALIDATING", "STARTED");
+        var validatingSucceeded = StageIndex("VALIDATING", "SUCCEEDED");
+        var authorizingStarted = StageIndex("AUTHORIZING", "STARTED");
+        var authorizingSucceeded = StageIndex("AUTHORIZING", "SUCCEEDED");
+        var executingStarted = StageIndex("EXECUTING", "STARTED");
+        var completedSucceeded = StageIndex("COMPLETED", "SUCCEEDED");
+        Assert.True(validatingStarted >= 0, timelineText);
+        Assert.True(validatingStarted < validatingSucceeded, timelineText);
+        Assert.True(validatingSucceeded < authorizingStarted, timelineText);
+        Assert.True(authorizingStarted < authorizingSucceeded, timelineText);
+        Assert.True(authorizingSucceeded < executingStarted, timelineText);
+        Assert.True(executingStarted < completedSucceeded, timelineText);
+        Assert.All(stageRows, row =>
+        {
+            Assert.NotEqual("-", row.PlanId);
+            Assert.Equal("cloud-plan", row.Planner);
+            Assert.Equal("true", row.UsedModel);
+            Assert.Equal("openai/gpt-4o-mini", row.Model);
+        });
+        Assert.Contains("run=run-", timelineText, StringComparison.Ordinal);
+        var stageRunId = Regex.Match(timelineText, @"run=(run-[0-9a-f]+)", RegexOptions.CultureInvariant).Groups[1].Value;
+        Assert.NotEmpty(stageRunId);
+        Mark("stage-timeline", stageRunId);
+        await Hold(2);
+
         var planPreview = shell.ReadPlanPreview();
         Assert.Contains("planner=cloud-plan", planPreview, StringComparison.Ordinal);
         Assert.Contains("usedModel=True", planPreview, StringComparison.Ordinal);
         Assert.Contains("validation=PASS", planPreview, StringComparison.Ordinal);
-        Assert.Contains("providerModel=", planPreview, StringComparison.Ordinal);
+        Assert.Contains("authorization=PASS", planPreview, StringComparison.Ordinal);
+        Assert.Contains("execution=success", planPreview, StringComparison.Ordinal);
+        Assert.Contains("providerModel=openai/gpt-4o-mini", planPreview, StringComparison.Ordinal);
         Assert.Contains("app=sample.chart.webview2", planPreview, StringComparison.Ordinal);
         Assert.DoesNotContain("app=sample.chart\n", planPreview, StringComparison.Ordinal);
         Assert.DoesNotContain("usedModel=False", planPreview, StringComparison.Ordinal);
         Mark("plan-preview");
         await Hold(4);
 
-        await using var operatorClient = await broker.CreateOperatorClientAsync();
         var layout = await operatorClient.ArrangeWindowsAsync("side-by-side", traceId);
         Assert.True(layout.Applied, "The live demo layout was not applied: " + layout.DenialCode + " " + layout.DenialMessage);
         shell.MinimizeMainWindow();
@@ -695,6 +776,13 @@ public sealed class DesktopGuiE2ETests
         shell.RestoreMainWindow();
         shell.SelectResultTab("Processes");
         var processesText = shell.ReadProcesses();
+        var postSyncHealth = await operatorClient.HealthProbeAsync();
+        foreach (var appId in selection)
+        {
+            Assert.Contains($"{appId}  status=HEALTHY  pid={firstRuntimePids[appId]}", processesText, StringComparison.Ordinal);
+            Assert.DoesNotContain($"{appId}  status=STOPPED", processesText, StringComparison.Ordinal);
+        }
+
         Mark("processes");
         await Hold(2);
         shell.SelectResultTab("Inspector");
@@ -728,8 +816,14 @@ public sealed class DesktopGuiE2ETests
         Assert.Contains("planner=cloud-plan", repeatPlanPreview, StringComparison.Ordinal);
         Assert.Contains("usedModel=True", repeatPlanPreview, StringComparison.Ordinal);
         Assert.Contains("app=sample.chart.webview2", repeatPlanPreview, StringComparison.Ordinal);
-        var afterRepeatPids = AppPids();
-        Assert.Equal(firstRunPids, afterRepeatPids);
+        shell.WaitForAppsObservation(
+            text => text.Contains("healthy 3/4", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(15),
+            "three selected apps healthy after repeat live run");
+        var afterRepeatHealth = await operatorClient.HealthProbeAsync();
+        var afterRepeatPids = selection.Select(appId => afterRepeatHealth.AppRuntime.Single(item => item.AppId == appId).CurrentProcessId).ToArray();
+        Assert.Equal(firstRuntimePids.Values.OrderBy(pid => pid), afterRepeatPids.OrderBy(pid => pid));
+        Assert.Equal(firstRunPids, AppPids());
         var repeatPlanId = Regex.Match(repeatPlanPreview, @"(?:^|\n)plan=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
         Mark("repeat-succeeded", "pids-unchanged=" + string.Join(",", afterRepeatPids));
         await Hold(2);
@@ -773,6 +867,23 @@ public sealed class DesktopGuiE2ETests
             webView2 = true,
             instruction = LiveShortInstruction,
             planPreview,
+            stageRunId,
+            stageTimeline = timelineText,
+            stageEventCount = stageRows.Length,
+            appsObservation,
+            appsGridText,
+            processesText,
+            runtimeStates = postSyncHealth.AppRuntime.Select(item => new
+            {
+                appId = item.AppId,
+                state = item.State.ToString().ToUpperInvariant(),
+                currentPid = item.CurrentProcessId,
+                lastPid = item.LastProcessId,
+                registered = item.Registered,
+                instanceId = item.InstanceId,
+                reason = item.StateReason,
+                observedUnixMs = item.ObservedUnixMs,
+            }).ToArray(),
             repeat = new
             {
                 traceId = repeatTraceId,
@@ -783,6 +894,7 @@ public sealed class DesktopGuiE2ETests
                 pidsAfter = afterRepeatPids,
                 samePids = firstRunPids.SequenceEqual(afterRepeatPids),
                 planPreview = repeatPlanPreview,
+                runtimePids = afterRepeatPids,
             },
             events,
         };

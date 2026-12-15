@@ -15,6 +15,7 @@
                      AutomationProperties.AutomationId="BackendModeText" />
           <TextBlock Text="Classification:" Style="{StaticResource Caption}" VerticalAlignment="Center" />
           <ComboBox x:Name="ClassificationCombo" Width="118" Margin="4,0,14,0"
+                    SelectionChanged="OnConfigurationSelectionChanged"
                     AutomationProperties.AutomationId="ClassificationCombo"
                     AutomationProperties.Name="Data classification">
             <ComboBoxItem Content="UNKNOWN" />
@@ -23,9 +24,11 @@
             <ComboBoxItem Content="RESTRICTED" IsSelected="True" />
           </ComboBox>
           <CheckBox x:Name="CloudConsentCheck" Content="Cloud opt-in (consent)" VerticalAlignment="Center" Margin="0,0,14,0"
+                    Checked="OnConfigurationChanged" Unchecked="OnConfigurationChanged"
                     AutomationProperties.AutomationId="CloudConsent" />
           <TextBlock Text="Planner:" Style="{StaticResource Caption}" VerticalAlignment="Center" />
           <ComboBox x:Name="PlannerCombo" Width="235" Margin="4,0,14,0"
+                    SelectionChanged="OnConfigurationSelectionChanged"
                     AutomationProperties.AutomationId="PlannerCombo"
                     AutomationProperties.Name="Planning mode">
             <ComboBoxItem Content="Deterministic (offline)" IsSelected="True" />
@@ -33,6 +36,7 @@
           </ComboBox>
           <TextBlock Text="Selection:" Style="{StaticResource Caption}" VerticalAlignment="Center" />
           <ComboBox x:Name="SelectionModeCombo" Width="110" Margin="4,0,0,0"
+                    SelectionChanged="OnConfigurationSelectionChanged"
                     AutomationProperties.AutomationId="SelectionModeCombo"
                     AutomationProperties.Name="Launch selection mode">
             <ComboBoxItem Content="Preferred" IsSelected="True" />
@@ -115,6 +119,17 @@
                        AutomationProperties.AutomationId="TraceBox"
                        AutomationProperties.Name="Trace and audit" />
             </TabItem>
+            <TabItem Header="Timeline">
+              <DockPanel>
+                <TextBlock x:Name="TimelineLabel" DockPanel.Dock="Top" FontSize="10" Foreground="#FF6B6B6B"
+                           Margin="0,0,0,4" Text="Recorded run sequence (read-only; timestamps are actual stage boundaries)."
+                           AutomationProperties.AutomationId="TimelineLabel" />
+                <TextBox x:Name="TimelineBox" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas"
+                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" BorderThickness="0"
+                         AutomationProperties.AutomationId="TimelineBox"
+                         AutomationProperties.Name="Recorded stage timeline" />
+              </DockPanel>
+            </TabItem>
             <TabItem Header="Processes">
               <TextBox x:Name="ProcessesBox" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas"
                        VerticalScrollBarVisibility="Auto" BorderThickness="0"
@@ -163,7 +178,11 @@
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="AI Command Center" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Text="Instructions are untrusted proposals. The deterministic validator, capability authorizer and broker policy still decide what runs."
-                       Foreground="#FF6B6B6B" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,8" />
+                       Foreground="#FF6B6B6B" TextWrapping="Wrap" FontSize="11" Margin="0,2,0,4" />
+            <TextBlock x:Name="ConfigurationHintText" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,8"
+                       Foreground="#FF2D6CDF"
+                       AutomationProperties.AutomationId="ConfigurationHintText"
+                       AutomationProperties.Name="Requested planner configuration" />
             <DockPanel LastChildFill="True">
               <TextBlock Text="Template:" Style="{StaticResource Caption}" VerticalAlignment="Center" />
               <ComboBox x:Name="SavedInstructionsCombo" Width="290" Margin="4,0,10,0"
@@ -221,6 +240,8 @@
                     Click="OnLaunchSelectedClick"
                     AutomationProperties.AutomationId="LaunchSelectedButton" />
           </DockPanel>
+          <TextBlock x:Name="AppsObservationText" DockPanel.Dock="Top" FontSize="10" Foreground="#FF6B6B6B"
+                     Margin="0,0,0,5" AutomationProperties.AutomationId="AppsObservationText" />
           <DataGrid x:Name="AppsGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                     CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                     SelectionMode="Single" RowHeight="30" FontSize="11"
@@ -229,8 +250,9 @@
             <DataGrid.Columns>
               <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay}" Width="28" />
               <DataGridTextColumn Header="Application" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True" />
-              <DataGridTextColumn Header="Runtime" Binding="{Binding RuntimeType}" Width="72" IsReadOnly="True" />
-              <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="72" IsReadOnly="True" />
+              <DataGridTextColumn Header="Runtime" Binding="{Binding RuntimeType}" Width="66" IsReadOnly="True" />
+              <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="86" IsReadOnly="True" />
+              <DataGridTextColumn Header="PID" Binding="{Binding PidText}" Width="58" IsReadOnly="True" />
               <DataGridTemplateColumn Header="Actions" Width="190">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate>

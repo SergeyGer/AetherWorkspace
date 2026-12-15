@@ -45,6 +45,7 @@
     <ProjectReference Include="..\Aether.Testing\Aether.Testing.csproj" />
     <ProjectReference Include="..\..\src\Aether.Contracts\Aether.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Aether.Broker.Client\Aether.Broker.Client.csproj" />
+    <ProjectReference Include="..\..\src\Aether.Shell.Core\Aether.Shell.Core.csproj" />
     <!-- Build dependencies only: the tests launch these as separate processes. -->
     <ProjectReference Include="..\..\src\Aether.Shell\Aether.Shell.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\Aether.BrokerApp\Aether.BrokerApp.csproj" ReferenceOutputAssembly="false" />

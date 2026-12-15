@@ -47,11 +47,70 @@ public class HealthAuditSnapshotTests
         var anonymousReply = await anonymous.HealthProbeAsync();
         Assert.Equal(AetherVersions.BrokerVersion, anonymousReply.BrokerVersion);
         Assert.Empty(anonymousReply.AppHealth);
+        Assert.Empty(anonymousReply.AppRuntime);
 
         await using var operatorClient = await context.RegisterOperatorAsync();
         var authenticatedReply = await operatorClient.HealthProbeAsync();
         Assert.NotEmpty(authenticatedReply.Transport);
         Assert.True(authenticatedReply.ActiveSessions >= 1);
+        Assert.Equal(4, authenticatedReply.AppRuntime.Count);
+        Assert.True(authenticatedReply.ObservedUnixMs > 0);
+        Assert.All(
+            authenticatedReply.AppRuntime.Where(runtime => runtime.AppId.StartsWith("sample.", StringComparison.Ordinal)),
+            runtime =>
+            {
+                Assert.Equal(Aether.Contracts.V1.AppRuntimeState.Stopped, runtime.State);
+                Assert.Equal(0, runtime.CurrentProcessId);
+                Assert.Equal(0, runtime.LastProcessId);
+                Assert.False(runtime.Registered);
+                Assert.True(runtime.ObservedUnixMs > 0);
+            });
+        var shellRuntime = authenticatedReply.AppRuntime.Single(runtime => runtime.AppId == "aether.shell");
+        Assert.Equal(Aether.Contracts.V1.AppRuntimeState.Healthy, shellRuntime.State);
+        Assert.True(shellRuntime.CurrentProcessId > 0);
+        Assert.True(shellRuntime.Registered);
+        Assert.Contains(authenticatedReply.AppRuntime, runtime => runtime.AppId == "sample.chart");
+    }
+
+    [Fact]
+    public async Task RuntimeProjectionReportsHealthyCurrentPidThenUnresponsiveAndStaleHistoricalPid()
+    {
+        var identity = new FakeProcessIdentityResolver();
+        var time = new ManualTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero));
+        var executablePath = Path.Combine(Path.GetTempPath(), "aether-runtime-app");
+        identity.Register(Environment.ProcessId, executablePath, time.GetUtcNow());
+        await using var context = BrokerTestContext.Create(identityResolver: identity, timeProvider: time, testName: "runtime-health");
+        await context.StartAsync();
+        var app = TestData.CreateRegistry().GetRequired("sample.watchlist");
+        const string token = "runtime-token";
+        context.Host.Sessions.AddPendingRegistration(
+            app, "inst-runtime", token,
+            new ProcessIdentity(Environment.ProcessId, executablePath, time.GetUtcNow()),
+            time.GetUtcNow());
+        await using var sampleClient = context.CreateClient();
+        await sampleClient.RegisterAsync("sample.watchlist", token, "inst-runtime");
+        await using var operatorClient = await context.RegisterOperatorAsync();
+
+        var healthy = await operatorClient.HealthProbeAsync();
+        var healthyRuntime = healthy.AppRuntime.Single(runtime => runtime.AppId == "sample.watchlist");
+        Assert.Equal(Aether.Contracts.V1.AppRuntimeState.Healthy, healthyRuntime.State);
+        Assert.Equal(Environment.ProcessId, healthyRuntime.CurrentProcessId);
+        Assert.True(healthyRuntime.Registered);
+        Assert.Equal("inst-runtime", healthyRuntime.InstanceId);
+        Assert.Equal(0, healthyRuntime.LastProcessId);
+        Assert.Equal(time.GetUtcNow().ToUnixTimeMilliseconds(), healthy.ObservedUnixMs);
+
+        time.Advance(TimeSpan.FromSeconds(60));
+        var unresponsive = await operatorClient.HealthProbeAsync();
+        var unresponsiveRuntime = unresponsive.AppRuntime.Single(runtime => runtime.AppId == "sample.watchlist");
+        Assert.Equal(Aether.Contracts.V1.AppRuntimeState.Unresponsive, unresponsiveRuntime.State);
+        Assert.Equal(Environment.ProcessId, unresponsiveRuntime.CurrentProcessId);
+        Assert.True(unresponsiveRuntime.Registered);
+        Assert.Contains("heartbeat", unresponsiveRuntime.StateReason, StringComparison.OrdinalIgnoreCase);
+
+        var otherApp = unresponsive.AppRuntime.Single(runtime => runtime.AppId == "sample.risk");
+        Assert.Equal(Aether.Contracts.V1.AppRuntimeState.Stopped, otherApp.State);
+        Assert.Equal(0, otherApp.CurrentProcessId);
     }
 
     [Fact]

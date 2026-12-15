@@ -305,6 +305,46 @@ def main() -> int:
             raise RuntimeError(f"plan preview missing '{required}' (live WebView2 plan gate failed)")
     if "usedModel=False" in plan_preview or "deterministic-grammar" in plan_preview:
         raise RuntimeError("plan preview reports a deterministic fallback; refusing short video")
+    if "authorization=PASS" not in plan_preview or "execution=success" not in plan_preview:
+        raise RuntimeError("plan preview lacks successful authorization/execution evidence")
+    event_names = {item.get("name") for item in events.get("events", [])}
+    if "run-click" not in event_names:
+        raise RuntimeError("capture lacks an observed Run Instruction click event")
+    runtime_states = events.get("runtimeStates") or []
+    by_app = {item.get("appId"): item for item in runtime_states}
+    for app_id in ("sample.watchlist", "sample.risk", "sample.chart.webview2"):
+        runtime = by_app.get(app_id)
+        if not runtime or runtime.get("state") != "HEALTHY" or not runtime.get("currentPid") or runtime.get("registered") is not True:
+            raise RuntimeError(f"fresh runtime state for {app_id} is not healthy/registered: {runtime}")
+    legacy = by_app.get("sample.chart")
+    if not legacy or legacy.get("state") != "STOPPED" or legacy.get("currentPid"):
+        raise RuntimeError(f"legacy WPF chart must remain stopped in the live WebView2 take: {legacy}")
+    runtime_pids = sorted(int(by_app[app_id]["currentPid"]) for app_id in ("sample.watchlist", "sample.risk", "sample.chart.webview2"))
+    if runtime_pids != sorted(int(pid) for pid in (capture.get("pids") or [])):
+        raise RuntimeError(f"capture PIDs {capture.get('pids')} do not match broker runtime PIDs {runtime_pids}")
+    timeline = str(events.get("stageTimeline") or "")
+    rows = []
+    for line in timeline.splitlines():
+        parts = [part.strip() for part in line.split("|")]
+        if len(parts) >= 4 and parts[0].isdigit():
+            rows.append({"seq": int(parts[0]), "stage": parts[2], "outcome": parts[3], "raw": line})
+    def stage_index(stage: str, outcome: str) -> int:
+        for index, row in enumerate(rows):
+            if row["stage"] == stage and row["outcome"] == outcome:
+                return index
+        return -1
+    required_order = [
+        ("VALIDATING", "STARTED"), ("VALIDATING", "SUCCEEDED"),
+        ("AUTHORIZING", "STARTED"), ("AUTHORIZING", "SUCCEEDED"),
+        ("EXECUTING", "STARTED"), ("COMPLETED", "SUCCEEDED"),
+    ]
+    positions = [stage_index(stage, outcome) for stage, outcome in required_order]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        raise RuntimeError(f"stage timeline does not prove ordered validation/authorization before execution: {timeline}")
+    if not re.search(r"run=run-[0-9a-f]+", timeline):
+        raise RuntimeError("stage timeline is missing a run id")
+    if not events.get("stageRunId"):
+        raise RuntimeError("capture is missing the stage run id")
     if capture.get("rawSha256") and sha256(raw).lower() != str(capture["rawSha256"]).lower():
         raise RuntimeError("raw recording SHA-256 does not match capture manifest")
     repeat = events.get("repeat") or capture.get("repeat")
@@ -410,6 +450,12 @@ def main() -> int:
             "rawDurationSeconds": round(raw_duration, 3),
             "instruction": events.get("instruction"),
             "planPreview": plan_preview,
+            "stageRunId": events.get("stageRunId"),
+            "stageTimeline": timeline,
+            "runtimeStates": runtime_states,
+            "appsObservation": events.get("appsObservation"),
+            "processesSnapshot": events.get("processesText"),
+            "runClickObserved": "run-click" in event_names,
             "repeatRun": {
                 "traceId": repeat.get("traceId"),
                 "planId": repeat.get("planId"),
@@ -440,6 +486,9 @@ def main() -> int:
             "noDeterministicFallback": True,
             "planUsesWebView2": True,
             "repeatRunReusedPids": True,
+            "stageOrderValidated": True,
+            "authoritativeRuntimeHealthy": True,
+            "runClickObserved": True,
             "captionsBurnedIn": False,
             "ownerApproval": args.approval,
         },

@@ -266,6 +266,31 @@ message HealthProbeRequest {
   string trace_id = 1;
 }
 
+enum AppRuntimeState {
+  APP_RUNTIME_STATE_UNKNOWN = 0;
+  APP_RUNTIME_STATE_STARTING = 1;
+  APP_RUNTIME_STATE_HEALTHY = 2;
+  APP_RUNTIME_STATE_UNRESPONSIVE = 3;
+  APP_RUNTIME_STATE_EXITED = 4;
+  APP_RUNTIME_STATE_STOPPED = 5;
+}
+
+// Authoritative current-state projection from the broker's own registry, sessions,
+// launcher and health bookkeeping. current_process_id is 0 unless a live process is
+// verified; last_process_id is historical only.
+message AppRuntimeSnapshot {
+  string app_id = 1;
+  string display_name = 2;
+  bool launchable = 3;
+  string instance_id = 4;
+  int32 current_process_id = 5;
+  int32 last_process_id = 6;
+  AppRuntimeState state = 7;
+  bool registered = 8;
+  int64 observed_unix_ms = 9;
+  string state_reason = 10;
+}
+
 message HealthProbeReply {
   string broker_version = 1;
   int32 active_sessions = 2;
@@ -273,4 +298,6 @@ message HealthProbeReply {
   repeated string app_health = 4;
   string policy_version = 5;
   string transport = 6;
+  repeated AppRuntimeSnapshot app_runtime = 7;
+  int64 observed_unix_ms = 8;
 }

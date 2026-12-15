@@ -335,6 +335,41 @@ internal sealed class ShellWindowSession : IDisposable
         return text;
     }
 
+    /// <summary>Selects the Timeline tab and returns the recorded ordered stage events.</summary>
+    public string ReadTimeline()
+    {
+        SelectTab("Timeline");
+        var text = ReadText(WaitForElement("TimelineBox", ElementTimeout));
+        ClearResultSelection();
+        return text;
+    }
+
+    /// <summary>Reads visible cell/header text from the Applications grid for consistency checks.</summary>
+    public string ReadAppsGridText()
+    {
+        var grid = WaitForElement("AppsGrid", ElementTimeout);
+        var names = grid.FindAllDescendants(criteria => criteria.ByControlType(ControlType.Text))
+            .Select(element => element.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name));
+        return string.Join(" | ", names);
+    }
+
+    /// <summary>Reads the broker runtime observation summary above the Applications grid.</summary>
+    public string ReadAppsObservation() =>
+        ReadText(WaitForElement("AppsObservationText", ElementTimeout));
+
+    /// <summary>Waits for the runtime observation summary to match the predicate.</summary>
+    public string WaitForAppsObservation(Func<string, bool> isComplete, TimeSpan timeout, string description)
+    {
+        ArgumentNullException.ThrowIfNull(isComplete);
+        var element = WaitForElement("AppsObservationText", ElementTimeout);
+        return WaitForText(element, isComplete, timeout, description);
+    }
+
+    /// <summary>Reads the current requested-configuration hint (never the stale preset log line).</summary>
+    public string ReadConfigurationHint() =>
+        ReadText(WaitForElement("ConfigurationHintText", ElementTimeout));
+
     /// <summary>
     /// Moves keyboard focus off read-only result text so a UIA read does not leave a selected-text
     /// highlight in the recorded frame.

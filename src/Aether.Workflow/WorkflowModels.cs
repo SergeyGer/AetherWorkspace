@@ -86,6 +86,12 @@ public sealed record WorkflowOrchestratorOptions
     /// <summary>Optional Shell progress observer; phases are advisory and never affect authorization.</summary>
     public Action<WorkflowPhase>? PhaseObserver { get; init; }
 
+    /// <summary>Optional read-only ordered stage observer; exceptions never affect authorization/execution.</summary>
+    public Action<WorkflowStageEvent>? StageObserver { get; init; }
+
+    /// <summary>Configured provider/model label for the planner when a model is genuinely used; never used on fallback.</summary>
+    public string? ConfiguredPlannerModel { get; init; }
+
     /// <summary>
     /// Configured per-deployment plan action budget. The library default is 5
     /// (spec 5.3); the reference workflow configuration uses 6 because it

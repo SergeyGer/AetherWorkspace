@@ -54,6 +54,7 @@ public sealed class PlanExecutor
 
         var startedAtUtc = _timeProvider.GetUtcNow();
         var stopwatch = Stopwatch.StartNew();
+        EmitStage(plan?.PlanId, WorkflowStage.Validating, WorkflowStageOutcome.Started);
         var singleStepOptions = new ActionPlanValidationOptions { MaxActions = _options.MaxActionsPerPlan };
         var validation = _validator.Validate(plan, singleStepOptions, catalog);
 
@@ -70,6 +71,7 @@ public sealed class PlanExecutor
                 Code = firstIssue.Code,
                 DurationMs = stopwatch.ElapsedMilliseconds,
             });
+            EmitStage(plan?.PlanId, WorkflowStage.Validating, WorkflowStageOutcome.Denied, firstIssue.Code);
 
             return FailureResult(
                 plan?.PlanId ?? "",
@@ -82,6 +84,8 @@ public sealed class PlanExecutor
                 stopwatch);
         }
 
+        EmitStage(plan!.PlanId, WorkflowStage.Validating, WorkflowStageOutcome.Succeeded);
+        EmitStage(plan.PlanId, WorkflowStage.Authorizing, WorkflowStageOutcome.Started);
         var planAuthorization = _authorizationPolicy.AuthorizePlan(grant);
         if (!planAuthorization.Authorized)
         {
@@ -93,6 +97,7 @@ public sealed class PlanExecutor
                 Code = planAuthorization.Code,
                 DurationMs = stopwatch.ElapsedMilliseconds,
             });
+            EmitStage(plan.PlanId, WorkflowStage.Authorizing, WorkflowStageOutcome.Denied, planAuthorization.Code);
 
             return FailureResult(
                 plan!.PlanId,
@@ -105,6 +110,8 @@ public sealed class PlanExecutor
                 stopwatch);
         }
 
+        EmitStage(plan.PlanId, WorkflowStage.Authorizing, WorkflowStageOutcome.Succeeded);
+        EmitStage(plan.PlanId, WorkflowStage.Executing, WorkflowStageOutcome.Started);
         var deadline = _timeProvider.GetUtcNow() + _options.PlanTimeout;
         var completedSteps = new List<MutableStep>();
 
@@ -505,4 +512,18 @@ public sealed class PlanExecutor
             Artifacts,
             _states.ToArray());
     }
+
+    private void EmitStage(string? planId, WorkflowStage stage, WorkflowStageOutcome outcome, string? reasonCode = null)
+    {
+        try
+        {
+            _options.StageObserver?.Invoke(new ExecutionStageSignal(
+                planId, stage, outcome, reasonCode, _timeProvider.GetUtcNow()));
+        }
+        catch
+        {
+            // Read-only observers must never influence validation, authorization or execution.
+        }
+    }
+
 }

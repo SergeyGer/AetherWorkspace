@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Aether.Shell.Core</RootNamespace>
+    <AssemblyName>Aether.Shell.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Aether.Contracts\Aether.Contracts.csproj" />
+  </ItemGroup>
+</Project>

@@ -814,11 +814,14 @@ public sealed class BrokerGrpcService : BrokerService.BrokerServiceBase
             Transport = _transport,
             ActiveSessions = _sessions.ActiveSessionCount,
             RegisteredWindows = _windows.Count,
+            ObservedUnixMs = _options.TimeProvider.GetUtcNow().ToUnixTimeMilliseconds(),
         };
 
         if (authenticated && session is not null)
         {
-            reply.AppHealth.AddRange(_health.Evaluate().Select(report => $"{report.AppId}={report.State.ToString().ToUpperInvariant()}"));
+            var healthReports = _health.Evaluate();
+            reply.AppHealth.AddRange(healthReports.Select(report => $"{report.AppId}={report.State.ToString().ToUpperInvariant()}"));
+            reply.AppRuntime.AddRange(new AppRuntimeProjector(_registry, _sessions, _launcher, _health, _options.TimeProvider).Project());
         }
 
         return Task.FromResult(reply);
