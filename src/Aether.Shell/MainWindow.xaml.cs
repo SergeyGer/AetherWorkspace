@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Threading;
 using Aether.AI.Planner;
 using Aether.AI.Providers;
 using Aether.AI.Summarization;
@@ -25,6 +26,7 @@ using Aether.Security.Diagnostics;
 using Aether.Security.Egress;
 using Aether.Security.Policy;
 using Aether.Security.Secrets;
+using Aether.Shell.Core;
 using Aether.Workflow;
 
 namespace Aether.Shell;
@@ -40,7 +42,21 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<StepRow> _steps = [];
     private readonly ObservableCollection<InspectorRow> _inspector = [];
     private readonly ObservableCollection<AppRow> _apps = [];
-    private readonly Dictionary<string, int> _appProcessIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _lastExecutionPids = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _lastKnownPids = new(StringComparer.Ordinal);
+    private readonly RuntimeRefreshCoordinator _runtimeCoordinator = new();
+    private readonly object _stageEventsGate = new();
+    private readonly List<WorkflowStageEvent> _stageEvents = [];
+    private readonly DispatcherTimer _runtimeTimer;
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private CancellationTokenSource? _runtimeRefreshCts;
+    private bool _runtimeRefreshInFlight;
+    private bool _reconnectInFlight;
+    private RuntimeProjection _runtimeProjection = RuntimeProjection.Empty(DateTimeOffset.UtcNow);
+    private string? _lastRunConfigurationKey;
+    private string? _runConfigurationHint;
+    private string? _runProviderModelLabel;
+    private static readonly TimeSpan RuntimeStaleAfter = TimeSpan.FromSeconds(3);
     private readonly InstructionTemplateStore _instructionStore = new();
     private List<InstructionTemplate> _templates = [];
     private string? _activeTemplateId;
@@ -73,6 +89,9 @@ public partial class MainWindow : Window
         AppsGrid.ItemsSource = _apps;
         Loaded += OnLoaded;
         Closed += OnClosed;
+        _runtimeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
+        _runtimeTimer.Tick += OnRuntimeTimerTick;
+        UpdateConfigurationHint();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -83,7 +102,9 @@ public partial class MainWindow : Window
             _endpoint = LoadEndpoint();
             BackendModeText.Text = $"{_endpoint.Transport} (local IPC only)";
             await ConnectAsync();
-            await RefreshApplicationsAsync();
+            await RefreshApplicationsAsync(announce: true);
+            _runtimeTimer.Start();
+            UpdateConfigurationHint();
         }
         catch (Exception exception)
         {
@@ -93,17 +114,56 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task ConnectAsync()
+    private async Task ConnectAsync(bool announce = true)
     {
         if (_endpoint is null)
         {
             throw new InvalidOperationException("Broker endpoint is not configured.");
         }
 
+        if (_client is not null)
+        {
+            try
+            {
+                await _client.DisposeAsync();
+            }
+            catch
+            {
+                // Replacing a failed client is best-effort; the new registration is authoritative.
+            }
+        }
+
         _client = new BrokerClient(BrokerChannelFactory.CreateChannel(_endpoint.Transport, _endpoint.Endpoint));
         await _client.RegisterAsync(_endpoint.OperatorAppId, _endpoint.OperatorToken, "shell-wpf-" + Environment.ProcessId);
-        AppendStatus($"Registered with broker as { _endpoint.OperatorAppId} (session expiry follows broker policy).");
         _orchestrator = BuildOrchestrator(_client, DeterministicCommandPlanner.DefaultChartAppId);
+        if (announce)
+        {
+            AppendStatus($"Registered with broker as { _endpoint.OperatorAppId} (session expiry follows broker policy).");
+        }
+    }
+
+    private async Task<bool> TryReconnectAsync()
+    {
+        if (_client is null || _reconnectInFlight)
+        {
+            return false;
+        }
+
+        _reconnectInFlight = true;
+        try
+        {
+            await ConnectAsync(announce: false);
+            AppendStatus("Reconnected to the local broker; refreshing authoritative application state.");
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+        finally
+        {
+            _reconnectInFlight = false;
+        }
     }
 
     private static ICloudModelTransport CreateCloudTransport(ModelProviderSettings settings)
@@ -127,7 +187,8 @@ public partial class MainWindow : Window
     private AetherWorkflowOrchestrator BuildOrchestrator(
         BrokerClient client,
         string chartAppId,
-        Action<WorkflowPhase>? phaseObserver = null)
+        Action<WorkflowPhase>? phaseObserver = null,
+        Action<WorkflowStageEvent>? stageObserver = null)
     {
         var policy = PolicyDocument.CreateDefault().EnsureValid();
         var policyEngine = new PolicyEngine(policy);
@@ -162,6 +223,12 @@ public partial class MainWindow : Window
                 : PlanGenerationMode.DeterministicPreferred,
             Execution = new ExecutionOptions { MaxActionsPerPlan = 6, StepTimeout = TimeSpan.FromSeconds(20) },
             PhaseObserver = phaseObserver,
+            StageObserver = stageObserver,
+            ConfiguredPlannerModel = PlannerCombo.SelectedIndex == 1
+                && providerCatalog.Planner.IsValid
+                && providerCatalog.Planner.ProviderId != "deterministic"
+                    ? providerCatalog.Planner.Model
+                    : null,
         };
 
         IPlanGenerator? modelPlanner = null;
@@ -236,50 +303,85 @@ public partial class MainWindow : Window
         var revision = DateTimeOffset.UtcNow.UtcTicks.ToString(CultureInfo.InvariantCulture);
         var launchSelection = new LaunchSelectionContext(selectionMode, new HashSet<string>(selectedAppIds, StringComparer.Ordinal), revision);
 
-        // Planner/selections are UI state that can change after the initial connection; rebuild per run.
-        _orchestrator = BuildOrchestrator(
-            _client,
-            chartAppId,
-            phase => Dispatcher.BeginInvoke(new Action(() => PhaseText.Text = phase.ToString().ToUpperInvariant())));
-
         if (!DataClassificationExtensions.TryParseWire(SelectedClassification(), out var classification))
         {
             classification = DataClassification.Unknown;
         }
 
-        var plannerLabel = PlannerCombo.SelectedIndex == 1 ? "LLM-assisted (PUBLIC, consent)" : "Deterministic (offline)";
-        var plannerModel = PlannerModelLabel();
+        var configuration = CurrentPlannerConfiguration();
+        var configurationHint = PlannerStatus.DescribeConfiguration(configuration);
+        var plannerSettings = ModelProviderCatalog.FromEnvironment().Planner;
+        var runProviderModel = PlannerCombo.SelectedIndex == 1
+            && plannerSettings.IsValid
+            && plannerSettings.ProviderId != "deterministic"
+                ? $"{plannerSettings.ProviderId}/{plannerSettings.Model}"
+                : null;
+        _runConfigurationHint = configurationHint;
+        _runProviderModelLabel = runProviderModel;
+        _lastRunConfigurationKey = ConfigurationKey(configuration);
 
+        lock (_stageEventsGate)
+        {
+            _stageEvents.Clear();
+        }
+
+        void OnStage(WorkflowStageEvent stageEvent)
+        {
+            lock (_stageEventsGate)
+            {
+                _stageEvents.Add(stageEvent);
+            }
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                RenderTimeline(completed: false);
+            }));
+        }
+
+        // Requested configuration is displayed separately; actual run provenance comes from the
+        // planner/executor result and stage events below. Rebuild per run from current UI state.
+        _orchestrator = BuildOrchestrator(
+            _client,
+            chartAppId,
+            phase => Dispatcher.BeginInvoke(new Action(() => PhaseText.Text = phase.ToString().ToUpperInvariant())),
+            OnStage);
+
+        _lastResult = null;
+        _lastExecutionPids.Clear();
         SetRunningState(true);
         _steps.Clear();
+        _inspector.Clear();
         SummaryBox.Text = string.Empty;
         PlanPreviewBox.Text = string.Empty;
         PlanPreviewLabel.Text = "Planning…";
+        TimelineBox.Text = "Waiting for stage events…";
+        TimelineLabel.Text = "Live stage events (read-only; timestamps are actual boundaries).";
+        TraceBox.Text = string.Empty;
+        StatusBox.Text = string.Empty;
         if (_lastTelemetry is not null)
         {
             RenderTelemetry(_lastTelemetry);
         }
 
-        TraceBox.Text = string.Empty;
-        StatusBox.Text = string.Empty;
-        AppendStatus($"Run context: planner={plannerLabel}; classification={classification.ToWireName()}; " +
-                     $"externalConsent={CloudConsentCheck.IsChecked == true}; selection={selectionMode} " +
-                     $"allowedApps=[{string.Join(", ", selectedAppIds.Order(StringComparer.Ordinal))}].");
+        AppendStatus("Run context: " + configurationHint + "; selection=" + selectionMode +
+                     $"; allowedApps=[{string.Join(", ", selectedAppIds.Order(StringComparer.Ordinal))}].");
+        RenderProcessDetails();
         PhaseText.Text = WorkflowPhase.Classifying.ToString().ToUpperInvariant();
         _runCancellation = new CancellationTokenSource(TimeSpan.FromMinutes(3));
         _uiTelemetry.Start();
         UiTelemetryText.Text = "ui telemetry: capturing…";
         try
         {
-            var request = new WorkflowRequest(
-                CommandBox.Text,
-                classification,
-                LaunchSelection: launchSelection);
+            var request = new WorkflowRequest(CommandBox.Text, classification, LaunchSelection: launchSelection);
             var result = await _orchestrator.ExecuteAsync(request, _runCancellation.Token);
             _lastTelemetry = _uiTelemetry.Stop(result.DurationMs);
             CaptureWorkflowProcessIds(result);
+            // Always reconcile against authoritative broker state after the terminal outcome;
+            // execution-result PIDs are historical evidence and never substitute for health.
+            await RefreshApplicationsAsync();
             RenderProcessDetails(result);
-            PhaseText.Text = result.Success ? "COMPLETED" : "DENIED";
+            RenderTimeline(completed: true);
+            PhaseText.Text = TerminalPhase(result);
             RenderPlanPreview(result);
             RenderResult(result);
             WriteTelemetryIfConfigured(result, _lastTelemetry);
@@ -288,11 +390,16 @@ public partial class MainWindow : Window
         {
             PhaseText.Text = "CANCELLED";
             AppendStatus("Workflow cancelled by the operator.");
+            await RefreshApplicationsAsync();
+            RenderProcessDetails();
+            RenderTimeline(completed: true);
         }
         catch (Exception exception)
         {
             PhaseText.Text = "FAILED";
             AppendStatus("Workflow failed: " + exception.Message);
+            await RefreshApplicationsAsync();
+            RenderProcessDetails();
         }
         finally
         {
@@ -304,49 +411,283 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task RefreshApplicationsAsync()
+    private async Task RefreshApplicationsAsync(bool announce = false)
     {
         if (_client is null)
         {
             return;
         }
 
+        var generation = _runtimeCoordinator.BeginRefresh();
+        _runtimeRefreshCts?.Cancel();
+        _runtimeRefreshCts?.Dispose();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        _runtimeRefreshCts = cts;
+        _runtimeRefreshInFlight = true;
         try
         {
             var traceId = TraceIdGenerator.NewTraceId();
-            var snapshot = await _client.GetSnapshotAsync(traceId);
-            var health = await _client.HealthProbeAsync();
-            var selected = _apps.Where(app => app.IsSelected).Select(app => app.AppId)
-                .ToHashSet(StringComparer.Ordinal);
-            var defaultSelection = new HashSet<string>(StringComparer.Ordinal)
+            var snapshotTask = _client.GetSnapshotAsync(traceId, cts.Token);
+            var healthTask = _client.HealthProbeAsync(cts.Token);
+            await Task.WhenAll(snapshotTask, healthTask);
+            var projection = AppRuntimeProjector.Project(
+                await snapshotTask,
+                await healthTask,
+                DateTimeOffset.UtcNow,
+                RuntimeStaleAfter,
+                _lastExecutionPids,
+                _lastKnownPids);
+            if (cts.IsCancellationRequested
+                || !_runtimeCoordinator.TryCommit(generation, projection, out var committed)
+                || committed is null)
             {
-                "sample.watchlist", "sample.risk", DeterministicCommandPlanner.DefaultChartAppId,
-            };
-            var useDefaultSelection = !_catalogInitialized;
-            _catalogInitialized = true;
-            _apps.Clear();
-            foreach (var app in snapshot.Apps.Where(app => app.Launchable).OrderBy(app => app.DisplayName, StringComparer.Ordinal))
-            {
-                var healthEntry = health.AppHealth.FirstOrDefault(entry =>
-                    entry.StartsWith(app.AppId + "=", StringComparison.Ordinal));
-                var status = healthEntry is null ? "STOPPED" : healthEntry[(app.AppId.Length + 1)..].ToUpperInvariant();
-                _apps.Add(new AppRow(app.AppId, app.DisplayName, RuntimeTypeFor(app.AppId), status)
-                {
-                    IsSelected = selected.Count > 0
-                        ? selected.Contains(app.AppId)
-                        : useDefaultSelection && defaultSelection.Contains(app.AppId),
-                    Launchable = app.Launchable,
-                });
+                return;
             }
 
-            RenderProcessDetails(_lastResult);
-            AppendStatus($"Application catalog refreshed: {_apps.Count} registered app(s), {health.AppHealth.Count} health entr(y/ies).");
+            ApplyRuntimeProjection(committed);
+            if (announce)
+            {
+                AppendStatus("Application catalog refreshed from broker state: " + RuntimeSummary(committed) + ".");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer refresh or shutdown superseded this observation; never apply it.
         }
         catch (Exception exception)
         {
-            AppendStatus("Could not refresh applications: " + exception.Message);
+            if (cts.IsCancellationRequested || !_runtimeCoordinator.IsCurrent(generation))
+            {
+                return;
+            }
+
+            var stale = _runtimeProjection.AsStale(DateTimeOffset.UtcNow, "broker state unavailable: " + exception.Message);
+            if (!_runtimeCoordinator.TryCommit(generation, stale, out var committed) || committed is null)
+            {
+                return;
+            }
+
+            ApplyRuntimeProjection(committed);
+            if (announce)
+            {
+                AppendStatus("Could not refresh applications: " + exception.Message + " Showing stale state, not healthy/stopped claims.");
+            }
+
+            // Attempt one bounded registration refresh on a later poll. The displayed state stays
+            // STALE until an authoritative observation succeeds.
+            _ = TryReconnectAsync();
+        }
+        finally
+        {
+            if (ReferenceEquals(_runtimeRefreshCts, cts))
+            {
+                _runtimeRefreshInFlight = false;
+                _runtimeRefreshCts = null;
+            }
+
+            cts.Dispose();
         }
     }
+
+    private void ApplyRuntimeProjection(RuntimeProjection projection)
+    {
+        var selectedBefore = _apps.Where(app => app.IsSelected).Select(app => app.AppId)
+            .ToHashSet(StringComparer.Ordinal);
+        var useDefaultSelection = !_catalogInitialized;
+        _catalogInitialized = true;
+        var defaultSelection = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "sample.watchlist", "sample.risk", DeterministicCommandPlanner.DefaultChartAppId,
+        };
+
+        var rows = new List<AppRow>();
+        foreach (var view in projection.Apps.Where(app => app.Launchable).OrderBy(app => app.DisplayName, StringComparer.Ordinal))
+        {
+            var isSelected = useDefaultSelection
+                ? defaultSelection.Contains(view.AppId)
+                : selectedBefore.Contains(view.AppId);
+            rows.Add(new AppRow(view, RuntimeTypeFor(view.AppId), isSelected));
+        }
+
+        _apps.Clear();
+        foreach (var row in rows)
+        {
+            _apps.Add(row);
+        }
+
+        foreach (var view in projection.Apps)
+        {
+            if (view.CurrentPid > 0)
+            {
+                _lastKnownPids[view.AppId] = view.CurrentPid;
+            }
+        }
+
+        _runtimeProjection = projection;
+        var age = DateTimeOffset.UtcNow - projection.ObservedAtUtc;
+        AppsObservationText.Text = projection.IsStale
+            ? FormattableString.Invariant($"Broker state STALE ({age.TotalSeconds:0.0}s old) — {projection.Error}")
+            : FormattableString.Invariant($"Broker state observed {age.TotalSeconds:0.0}s ago — {RuntimeSummary(projection)}");
+        RenderProcessDetails(_lastResult);
+    }
+
+    private static string RuntimeSummary(RuntimeProjection projection)
+    {
+        var healthy = projection.Apps.Count(app => app.State == RuntimeDisplayState.Healthy);
+        var starting = projection.Apps.Count(app => app.State == RuntimeDisplayState.Starting);
+        var unhealthy = projection.Apps.Count(app =>
+            app.State is RuntimeDisplayState.Unresponsive or RuntimeDisplayState.Unknown or RuntimeDisplayState.Stale);
+        return FormattableString.Invariant($"healthy {healthy}/{projection.Apps.Count}, starting {starting}, unknown/unresponsive/stale {unhealthy}");
+    }
+
+    private List<WorkflowStageEvent> StageSnapshot()
+    {
+        lock (_stageEventsGate)
+        {
+            return _stageEvents.OrderBy(item => item.Sequence).ToList();
+        }
+    }
+
+    private void RenderTimeline(bool completed)
+    {
+        var events = StageSnapshot();
+        TimelineBox.Text = events.Count == 0
+            ? (completed ? "No stage events recorded." : "Waiting for stage events…")
+            : StageTimelineFormatter.Format(events);
+        if (events.Count == 0)
+        {
+            TimelineLabel.Text = completed
+                ? "Recorded run sequence (read-only; timestamps are actual stage boundaries)."
+                : "Live stage events (read-only; timestamps are actual boundaries).";
+            return;
+        }
+
+        TimelineLabel.Text = completed
+            ? "Recorded run sequence (read-only; timestamps are actual stage boundaries)."
+            : "Live stage events (read-only; timestamps are actual boundaries).";
+    }
+
+    private string TerminalPhase(WorkflowResult result)
+    {
+        var terminal = StageSnapshot().LastOrDefault(item => item.Stage == WorkflowStage.Completed);
+        if (terminal is not null)
+        {
+            return terminal.Outcome switch
+            {
+                WorkflowStageOutcome.Succeeded => "COMPLETED",
+                WorkflowStageOutcome.Cancelled => "CANCELLED",
+                WorkflowStageOutcome.Failed => "FAILED",
+                WorkflowStageOutcome.Denied => "DENIED",
+                _ => "COMPLETED",
+            };
+        }
+
+        return result.Success ? "COMPLETED" : "DENIED";
+    }
+
+    private void CaptureWorkflowProcessIds(WorkflowResult result)
+    {
+        _lastExecutionPids.Clear();
+        if (result.Plan is null || result.Execution?.Steps is null)
+        {
+            return;
+        }
+
+        for (var index = 0; index < Math.Min(result.Plan.Steps.Count, result.Execution.Steps.Count); index++)
+        {
+            var step = result.Plan.Steps[index];
+            var artifacts = result.Execution.Steps[index].Artifacts;
+            if (!string.Equals(step.Action, ActionKinds.LaunchApp, StringComparison.Ordinal)
+                || step.AppId is null
+                || artifacts is null
+                || !artifacts.TryGetValue("processId", out var processText)
+                || !int.TryParse(processText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var processId))
+            {
+                continue;
+            }
+
+            _lastExecutionPids[step.AppId] = processId;
+        }
+    }
+
+    private void RenderProcessDetails(WorkflowResult? result = null)
+    {
+        var evidence = result is null
+            ? null
+            : new ProcessRunEvidence(
+                result.TraceId,
+                result.PlanId,
+                result.PlannerProvider,
+                result.UsedModel,
+                result.UsedModel ? _runProviderModelLabel ?? PlannerModelLabel() : "none",
+                result.Success,
+                result.DenialCode,
+                new Dictionary<string, int>(_lastExecutionPids, StringComparer.Ordinal));
+        ProcessesBox.Text = ProcessesFormatter.Format(
+            _runtimeProjection,
+            _endpoint?.Transport ?? "not connected",
+            SelectionModeCombo.SelectedIndex == 1 ? "Strict" : "Preferred",
+            evidence,
+            _runConfigurationHint);
+    }
+
+    private void RenderPlanPreview(WorkflowResult result)
+    {
+        if (result.Plan is null)
+        {
+            PlanPreviewLabel.Text = result.Success ? "No plan preview." : "Plan unavailable: " + (result.DenialCode ?? "denied");
+            PlanPreviewBox.Text = string.Empty;
+            return;
+        }
+
+        var actualModel = PlannerStatus.ActualProviderModel(result.UsedModel, _runProviderModelLabel);
+        var fallback = !result.UsedModel && result.PlanningNotes.Count > 0;
+        var validation = LatestStageOutcome(WorkflowStage.Validating);
+        var authorization = LatestStageOutcome(WorkflowStage.Authorizing);
+        var lines = new List<string>
+        {
+            $"plan={result.Plan.PlanId} schema={result.Plan.SchemaVersion}",
+            $"planner={result.PlannerProvider} usedModel={(result.UsedModel ? "true" : "false")} providerModel={actualModel}" +
+                (fallback ? " fallback=deterministic" : ""),
+            "validation=" + (validation is null
+                ? "not-observed"
+                : validation == WorkflowStageOutcome.Succeeded
+                    ? "PASS"
+                    : "DENIED " + (LatestStageReason(WorkflowStage.Validating) ?? "")),
+            "authorization=" + (authorization is null
+                ? "not-observed"
+                : authorization == WorkflowStageOutcome.Succeeded
+                    ? "PASS"
+                    : "DENIED " + (LatestStageReason(WorkflowStage.Authorizing) ?? "")),
+            "execution=" + (result.Success ? "success" : "denied/failed " + (result.DenialCode ?? "")),
+        };
+        lines.AddRange(result.Plan.Steps.Select((step, index) =>
+            $"{index + 1}. {step.Action}" +
+            (step.AppId is null ? "" : $" app={step.AppId}") +
+            (step.ContextRef is null ? "" : $" context={step.ContextRef}") +
+            (step.Layout is null ? "" : $" layout={step.Layout}") +
+            (step.Mode is null ? "" : $" mode={step.Mode}")));
+        PlanPreviewBox.Text = string.Join(Environment.NewLine, lines);
+        var currentKey = ConfigurationKey(CurrentPlannerConfiguration());
+        var historical = !string.Equals(currentKey, _lastRunConfigurationKey, StringComparison.Ordinal);
+        PlanPreviewLabel.Text = historical
+            ? "Last run plan preview (historical; configuration changed):"
+            : result.Success && validation == WorkflowStageOutcome.Succeeded && authorization == WorkflowStageOutcome.Succeeded
+                ? "Validated and authorized plan preview (read-only; recorded run):"
+                : "Last run plan (not successful/authorized; read-only):";
+    }
+
+    private WorkflowStageOutcome? LatestStageOutcome(WorkflowStage stage) =>
+        StageSnapshot()
+            .Where(item => item.Stage == stage && item.Outcome != WorkflowStageOutcome.Started)
+            .Select(item => (WorkflowStageOutcome?)item.Outcome)
+            .LastOrDefault();
+
+    private string? LatestStageReason(WorkflowStage stage) =>
+        StageSnapshot()
+            .Where(item => item.Stage == stage && item.Outcome != WorkflowStageOutcome.Started && !string.IsNullOrWhiteSpace(item.ReasonCode))
+            .Select(item => item.ReasonCode)
+            .LastOrDefault();
 
     private static string RuntimeTypeFor(string appId) => appId.Contains("webview2", StringComparison.OrdinalIgnoreCase)
         ? "WebView2"
@@ -374,6 +715,9 @@ public partial class MainWindow : Window
         InstructionTitleBox.Text = template.Title;
         CommandBox.Text = template.Instruction;
         PhaseText.Text = "IDLE";
+        // Template loading changes only instruction text; it never enables consent or changes
+        // classification. Refresh the requested-configuration hint after the load.
+        UpdateConfigurationHint();
     }
 
     private void PopulateTemplateCombo(string? selectId)
@@ -517,7 +861,7 @@ public partial class MainWindow : Window
         AppendStatus($"Deleted local template '{target.Title}'.");
     }
 
-    private async void OnRefreshAppsClick(object sender, RoutedEventArgs e) => await RefreshApplicationsAsync();
+    private async void OnRefreshAppsClick(object sender, RoutedEventArgs e) => await RefreshApplicationsAsync(announce: true);
 
     private async void OnLaunchSelectedClick(object sender, RoutedEventArgs e)
     {
@@ -543,7 +887,6 @@ public partial class MainWindow : Window
                 if (reply.Accepted)
                 {
                     launched++;
-                    _appProcessIds[app.AppId] = reply.ProcessId;
                 }
                 else
                 {
@@ -574,9 +917,7 @@ public partial class MainWindow : Window
             var reply = await _client.LaunchAppAsync(app.AppId, TraceIdGenerator.NewTraceId());
             if (reply.Accepted)
             {
-                _appProcessIds[app.AppId] = reply.ProcessId;
-                app.Status = "STARTING";
-                AppendStatus($"Launched {app.AppId} as PID {reply.ProcessId}; health will refresh.");
+                AppendStatus($"Launch {app.AppId} accepted (PID {reply.ProcessId}); waiting for authoritative registration/health.");
             }
             else
             {
@@ -598,9 +939,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!_appProcessIds.TryGetValue(app.AppId, out var processId))
+        var runtime = _runtimeProjection.Find(app.AppId);
+        var processId = runtime?.CurrentPid ?? 0;
+        if (processId <= 0)
         {
-            AppendStatus($"Focus {app.AppId}: no process id recorded; launch it first.");
+            AppendStatus($"Focus {app.AppId}: no current live PID in broker state (status {runtime?.StatusText ?? "UNKNOWN"}).");
             return;
         }
 
@@ -636,7 +979,6 @@ public partial class MainWindow : Window
             AppendStatus(reply.Stopped
                 ? $"Stop {app.AppId}: accepted."
                 : $"Stop {app.AppId} denied: {reply.DenialCode} {reply.DenialMessage}");
-            _appProcessIds.Remove(app.AppId);
             await RefreshApplicationsAsync();
         }
         catch (Exception exception)
@@ -689,81 +1031,6 @@ public partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-    private void CaptureWorkflowProcessIds(WorkflowResult result)
-    {
-        if (result.Plan is null || result.Execution?.Steps is null)
-        {
-            return;
-        }
-
-        for (var index = 0; index < Math.Min(result.Plan.Steps.Count, result.Execution.Steps.Count); index++)
-        {
-            var step = result.Plan.Steps[index];
-            var artifacts = result.Execution.Steps[index].Artifacts;
-            if (!string.Equals(step.Action, ActionKinds.LaunchApp, StringComparison.Ordinal)
-                || step.AppId is null
-                || artifacts is null
-                || !artifacts.TryGetValue("processId", out var processText)
-                || !int.TryParse(processText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var processId))
-            {
-                continue;
-            }
-
-            _appProcessIds[step.AppId] = processId;
-        }
-    }
-
-    private void RenderProcessDetails(WorkflowResult? result = null)
-    {
-        var lines = new List<string>
-        {
-            "Local transport: " + (_endpoint?.Transport ?? "not connected"),
-            "Broker endpoint: " + (_endpoint?.Endpoint ?? "not connected"),
-            "Operator identity: " + (_endpoint?.OperatorAppId ?? "not registered"),
-            "Selection mode: " + (SelectionModeCombo.SelectedIndex == 1 ? "Strict" : "Preferred"),
-        };
-        if (result is not null)
-        {
-            lines.Add("Trace: " + result.TraceId);
-            lines.Add("Planner: " + result.PlannerProvider + " (usedModel=" + result.UsedModel + ")");
-            lines.Add("Plan: " + (result.PlanId ?? "none"));
-            lines.Add("Result: " + (result.Success ? "success" : "denied/failed " + (result.DenialCode ?? "")));
-        }
-
-        lines.Add("Application process IDs:");
-        foreach (var app in _apps.OrderBy(app => app.AppId, StringComparer.Ordinal))
-        {
-            lines.Add($"  {app.AppId}  status={app.Status}  pid={(_appProcessIds.TryGetValue(app.AppId, out var pid) ? pid.ToString(CultureInfo.InvariantCulture) : "n/a")}");
-        }
-
-        ProcessesBox.Text = string.Join(Environment.NewLine, lines);
-    }
-
-    private void RenderPlanPreview(WorkflowResult result)
-    {
-        if (result.Plan is null)
-        {
-            PlanPreviewLabel.Text = result.Success ? "No plan preview." : "Plan unavailable: " + (result.DenialCode ?? "denied");
-            PlanPreviewBox.Text = string.Empty;
-            return;
-        }
-
-        var lines = new List<string>
-        {
-            $"plan={result.Plan.PlanId} schema={result.Plan.SchemaVersion}",
-            $"planner={result.PlannerProvider} usedModel={result.UsedModel} providerModel={PlannerModelLabel()}",
-            result.Success ? "validation=PASS" : "validation=DENIED " + (result.DenialCode ?? ""),
-        };
-        lines.AddRange(result.Plan.Steps.Select((step, index) =>
-            $"{index + 1}. {step.Action}" +
-            (step.AppId is null ? "" : $" app={step.AppId}") +
-            (step.ContextRef is null ? "" : $" context={step.ContextRef}") +
-            (step.Layout is null ? "" : $" layout={step.Layout}") +
-            (step.Mode is null ? "" : $" mode={step.Mode}")));
-        PlanPreviewBox.Text = string.Join(Environment.NewLine, lines);
-        PlanPreviewLabel.Text = "Validated plan preview (read-only; broker/PIDs/trace are in Inspector):";
-    }
 
     private async void OnExportDiagnostics(object sender, RoutedEventArgs e)
     {
@@ -923,7 +1190,32 @@ public partial class MainWindow : Window
         _inspector.Clear();
         var sequence = 1;
         _inspector.Add(new InspectorRow(sequence++, "Broker IPC", "connected", _endpoint?.Transport ?? "local"));
-        _inspector.Add(new InspectorRow(sequence++, "Plan validated", result.Success ? "succeeded" : "denied", result.DenialCode ?? ""));
+        var validationOutcome = LatestStageOutcome(WorkflowStage.Validating);
+        var authorizationOutcome = LatestStageOutcome(WorkflowStage.Authorizing);
+        _inspector.Add(new InspectorRow(
+            sequence++,
+            "Plan validated",
+            validationOutcome switch
+            {
+                WorkflowStageOutcome.Succeeded => "succeeded",
+                WorkflowStageOutcome.Denied => "denied",
+                WorkflowStageOutcome.Failed => "failed",
+                null => "not-observed",
+                _ => validationOutcome.Value.ToString().ToLowerInvariant(),
+            },
+            LatestStageReason(WorkflowStage.Validating) ?? ""));
+        _inspector.Add(new InspectorRow(
+            sequence++,
+            "Plan authorized",
+            authorizationOutcome switch
+            {
+                WorkflowStageOutcome.Succeeded => "succeeded",
+                WorkflowStageOutcome.Denied => "denied",
+                WorkflowStageOutcome.Failed => "failed",
+                null => "not-observed",
+                _ => authorizationOutcome.Value.ToString().ToLowerInvariant(),
+            },
+            LatestStageReason(WorkflowStage.Authorizing) ?? ""));
         foreach (var step in result.Execution?.Steps ?? [])
         {
             _inspector.Add(new InspectorRow(
@@ -963,9 +1255,11 @@ public partial class MainWindow : Window
             .ToArray();
         var egressSucceeded = egressEvents.Count(entry => string.Equals(entry.Outcome, AuditOutcomes.Succeeded, StringComparison.Ordinal));
         var egressDenied = egressEvents.Count(entry => string.Equals(entry.Outcome, AuditOutcomes.Denied, StringComparison.Ordinal));
+        var actualModel = PlannerStatus.ActualProviderModel(result.UsedModel, _runProviderModelLabel);
         TraceBox.Text =
             $"trace: {result.TraceId}{Environment.NewLine}" +
-            $"plan: {result.PlanId ?? "n/a"} ({result.PlannerProvider}, model={result.UsedModel}){Environment.NewLine}" +
+            $"plan: {result.PlanId ?? "n/a"} ({result.PlannerProvider}, usedModel={(result.UsedModel ? "true" : "false")}, providerModel={actualModel}){Environment.NewLine}" +
+            $"requested: {_runConfigurationHint ?? "not recorded"}{Environment.NewLine}" +
             $"classification: {result.Classification.ToWireName()} ({string.Join(", ", result.ClassificationReasons)}){Environment.NewLine}" +
             $"duration: {result.DurationMs} ms{Environment.NewLine}" +
             $"egress: attempts={egressEvents.Length} succeeded={egressSucceeded} denied={egressDenied}{Environment.NewLine}" +
@@ -989,7 +1283,14 @@ public partial class MainWindow : Window
         }
         else
         {
-            AppendStatus($"Workflow denied: {result.DenialCode} ({result.DenialCategory}). {result.DenialMessage}");
+            var terminal = StageSnapshot().LastOrDefault(item => item.Stage == WorkflowStage.Completed);
+            var label = terminal?.Outcome switch
+            {
+                WorkflowStageOutcome.Failed => "failed",
+                WorkflowStageOutcome.Cancelled => "cancelled",
+                _ => "denied",
+            };
+            AppendStatus($"Workflow {label}: {result.DenialCode} ({result.DenialCategory}). {result.DenialMessage}");
         }
     }
 
@@ -1013,6 +1314,54 @@ public partial class MainWindow : Window
         DemoPresetButton.IsEnabled = !running;
         DemoLayoutButton.IsEnabled = !running;
     }
+
+    private PlannerConfiguration CurrentPlannerConfiguration()
+    {
+        var settings = ModelProviderCatalog.FromEnvironment().Planner;
+        return new PlannerConfiguration(
+            PlannerCombo.SelectedIndex == 1,
+            SelectedClassification(),
+            CloudConsentCheck.IsChecked == true,
+            settings.ProviderId,
+            settings.Model,
+            settings.IsCloud,
+            settings.IsConfigured,
+            settings.IsValid,
+            settings.ConfigurationError);
+    }
+
+    private static string ConfigurationKey(PlannerConfiguration configuration) =>
+        string.Join('|',
+            configuration.LlmAssisted,
+            configuration.Classification,
+            configuration.ExternalConsent,
+            configuration.ProviderId,
+            configuration.Model,
+            configuration.IsCloud,
+            configuration.Configured,
+            configuration.Valid);
+
+    private void UpdateConfigurationHint()
+    {
+        if (ConfigurationHintText is null || PlannerCombo is null)
+        {
+            return;
+        }
+
+        var configuration = CurrentPlannerConfiguration();
+        ConfigurationHintText.Text = PlannerStatus.DescribeConfiguration(configuration);
+        if (_lastResult is not null
+            && _lastRunConfigurationKey is not null
+            && !string.Equals(ConfigurationKey(configuration), _lastRunConfigurationKey, StringComparison.Ordinal))
+        {
+            PlanPreviewLabel.Text = "Last run plan preview (historical; configuration changed):";
+        }
+    }
+
+    private void OnConfigurationSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) =>
+        UpdateConfigurationHint();
+
+    private void OnConfigurationChanged(object sender, RoutedEventArgs e) => UpdateConfigurationHint();
 
     private string PlannerModelLabel()
     {
@@ -1061,8 +1410,23 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        _runtimeTimer.Stop();
+        _lifetimeCts.Cancel();
+        _runtimeRefreshCts?.Cancel();
+        _runtimeCoordinator.Invalidate();
         _runCancellation?.Cancel();
         _client?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _lifetimeCts.Dispose();
+    }
+
+    private async void OnRuntimeTimerTick(object? sender, EventArgs e)
+    {
+        if (_runtimeRefreshInFlight || _client is null || _running)
+        {
+            return;
+        }
+
+        await RefreshApplicationsAsync();
     }
 
     private sealed record StepRow(int Index, string Action, string State, string Code);
@@ -1080,18 +1444,25 @@ public partial class MainWindow : Window
 
 public sealed record InspectorRow(int Sequence, string Action, string State, string Code);
 
-/// <summary>One selectable app row in the AI Command Center; selection is trusted Shell UI state.</summary>
+/// <summary>One selectable app row in the AI Command Center; rendered from the same authoritative projection as Processes.</summary>
 public sealed class AppRow : INotifyPropertyChanged
 {
     private bool _isSelected;
-    private string _status;
 
-    public AppRow(string appId, string displayName, string runtimeType, string status)
+    public AppRow(AppRuntimeView view, string runtimeType, bool isSelected)
     {
-        AppId = appId;
-        DisplayName = displayName;
+        ArgumentNullException.ThrowIfNull(view);
+        AppId = view.AppId;
+        DisplayName = view.DisplayName;
         RuntimeType = runtimeType;
-        _status = status;
+        Launchable = view.Launchable;
+        Status = view.StatusText;
+        PidText = view.PidText;
+        CurrentPid = view.CurrentPid;
+        InstanceId = view.InstanceId ?? "";
+        Reason = view.Reason ?? "";
+        IsStale = view.IsStale;
+        _isSelected = isSelected;
     }
 
     public string AppId { get; }
@@ -1100,7 +1471,19 @@ public sealed class AppRow : INotifyPropertyChanged
 
     public string RuntimeType { get; }
 
-    public bool Launchable { get; init; }
+    public bool Launchable { get; }
+
+    public string Status { get; }
+
+    public string PidText { get; }
+
+    public int CurrentPid { get; }
+
+    public string InstanceId { get; }
+
+    public string Reason { get; }
+
+    public bool IsStale { get; }
 
     public bool IsSelected
     {
@@ -1114,21 +1497,6 @@ public sealed class AppRow : INotifyPropertyChanged
 
             _isSelected = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-        }
-    }
-
-    public string Status
-    {
-        get => _status;
-        set
-        {
-            if (_status == value)
-            {
-                return;
-            }
-
-            _status = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Status)));
         }
     }
 

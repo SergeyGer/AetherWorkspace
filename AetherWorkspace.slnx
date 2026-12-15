@@ -16,6 +16,7 @@
     <Project Path="src/Aether.Security/Aether.Security.csproj" />
     <Project Path="src/Aether.Shell.Headless/Aether.Shell.Headless.csproj" />
     <Project Path="src/Aether.Shell/Aether.Shell.csproj" />
+    <Project Path="src/Aether.Shell.Core/Aether.Shell.Core.csproj" />
     <Project Path="src/Aether.Workflow/Aether.Workflow.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -29,6 +30,7 @@
     <Project Path="tests/Aether.Execution.Tests/Aether.Execution.Tests.csproj" />
     <Project Path="tests/Aether.Fdc3.Tests/Aether.Fdc3.Tests.csproj" />
     <Project Path="tests/Aether.Security.Tests/Aether.Security.Tests.csproj" />
+    <Project Path="tests/Aether.Shell.Core.Tests/Aether.Shell.Core.Tests.csproj" />
     <Project Path="tests/Aether.Testing/Aether.Testing.csproj" />
     <Project Path="tests/Aether.Workflow.Tests/Aether.Workflow.Tests.csproj" />
   </Folder>

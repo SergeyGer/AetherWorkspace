@@ -71,10 +71,34 @@ public sealed class AetherWorkflowOrchestrator
         ReportPhase(WorkflowPhase.Classifying);
         var traceId = TraceContext.IsValidTraceId(request.TraceId) ? request.TraceId! : TraceIdGenerator.NewTraceId();
         var trace = new TraceContext(traceId, TraceIdGenerator.NewSpanId());
+        var runId = "run-" + Guid.NewGuid().ToString("N")[..12];
+        var emitter = new WorkflowStageEmitter(
+            _options.StageObserver, runId, traceId, _options.ConfiguredPlannerModel, _timeProvider);
+        emitter.Emit(WorkflowStage.Classifying, WorkflowStageOutcome.Started);
+
+        void emitPlanningFailure(WorkflowStageOutcome requestedOutcome, string? code)
+        {
+            // An unsupported/invalid command or output is a deterministic refusal (DENIED), not a
+            // provider outage (FAILED). Provider availability/timeout/internal failures stay FAILED.
+            var providerFailure = !string.IsNullOrWhiteSpace(code)
+                && code is not (AetherErrorCodes.AiCommandUnsupported or AetherErrorCodes.AiOutputInvalid)
+                && AetherErrorCodes.GetDenialCategory(code) is DenialCategory.ProviderUnavailable or DenialCategory.InternalError;
+            var outcome = requestedOutcome == WorkflowStageOutcome.Cancelled
+                ? WorkflowStageOutcome.Cancelled
+                : providerFailure
+                    ? WorkflowStageOutcome.Failed
+                    : WorkflowStageOutcome.Denied;
+            emitter.Emit(WorkflowStage.Planning, outcome, code);
+            emitter.Emit(WorkflowStage.Completed, outcome, code);
+        }
+
+        void emitTerminal(WorkflowStageOutcome outcome, string? code = null) =>
+            emitter.Emit(WorkflowStage.Completed, outcome, code);
 
         if (cancellationToken.IsCancellationRequested)
         {
             stopwatch.Stop();
+            emitter.Emit(WorkflowStage.Completed, WorkflowStageOutcome.Cancelled, AetherErrorCodes.WorkflowCancelled);
             _auditSink.Append(new AuditEventDraft
             {
                 TraceId = traceId,
@@ -99,7 +123,9 @@ public sealed class AetherWorkflowOrchestrator
             request.SourceClassification,
             request.SourceAppId));
         AppendClassificationAudit(traceId, classification, request.Command);
+        emitter.Emit(WorkflowStage.Classifying, WorkflowStageOutcome.Succeeded);
         ReportPhase(WorkflowPhase.Planning);
+        emitter.Emit(WorkflowStage.Planning, WorkflowStageOutcome.Started);
 
         if (classification.Classification == DataClassification.Unknown)
         {
@@ -119,6 +145,13 @@ public sealed class AetherWorkflowOrchestrator
         var plannerProvider = "supplied-plan";
         var usedModel = false;
         var planningNotes = new List<string>();
+        var planningStageEmitted = false;
+
+        if (plan is null && _options.PlanningMode == PlanGenerationMode.CloudPreferred && _cloudPlanner is null)
+        {
+            planningNotes.Add(
+                "LLM-assisted planning requested but no model provider is available/configured; deterministic planner used with usedModel=false");
+        }
 
         if (plan is null && _options.PlanningMode == PlanGenerationMode.CloudPreferred && _cloudPlanner is not null)
         {
@@ -148,11 +181,15 @@ public sealed class AetherWorkflowOrchestrator
                     plan = fallback.Plan;
                     plannerProvider = fallback.Provider;
                     usedModel = fallback.UsedModel;
+                    emitter.SetPlan(plan.PlanId, plannerProvider, usedModel, fallback: true);
+                    emitter.Emit(WorkflowStage.Planning, WorkflowStageOutcome.Succeeded, "fallback-deterministic");
+                    planningStageEmitted = true;
                 }
                 else
                 {
                     stopwatch.Stop();
                     var denialCode = cloudPreferred.ErrorCode ?? fallback.ErrorCode ?? AetherErrorCodes.AiCommandUnsupported;
+                    emitPlanningFailure(WorkflowStageOutcome.Failed, denialCode);
                     AppendWorkflowAudit(traceId, classification, AuditOutcomes.Denied, denialCode, stopwatch.ElapsedMilliseconds);
                     return WorkflowResult.Denied(
                         traceId,
@@ -208,6 +245,7 @@ public sealed class AetherWorkflowOrchestrator
             {
                 stopwatch.Stop();
                 var denialCode = deterministic.ErrorCode ?? AetherErrorCodes.AiCommandUnsupported;
+                emitPlanningFailure(WorkflowStageOutcome.Failed, denialCode);
                 AppendWorkflowAudit(traceId, classification, AuditOutcomes.Denied, denialCode, stopwatch.ElapsedMilliseconds);
                 return WorkflowResult.Denied(
                     traceId,
@@ -219,6 +257,13 @@ public sealed class AetherWorkflowOrchestrator
                     usedModel: false,
                     stopwatch.ElapsedMilliseconds);
             }
+        }
+
+        if (plan is not null && !planningStageEmitted)
+        {
+            var fellBack = planningNotes.Count > 0;
+            emitter.SetPlan(plan.PlanId, plannerProvider, usedModel, fallback: fellBack);
+            emitter.Emit(WorkflowStage.Planning, WorkflowStageOutcome.Succeeded, fellBack ? "fallback-deterministic" : null);
         }
 
         try
@@ -242,6 +287,8 @@ public sealed class AetherWorkflowOrchestrator
                     Code = firstIssue.Code,
                     DurationMs = stopwatch.ElapsedMilliseconds,
                 });
+                emitter.Emit(WorkflowStage.Validating, WorkflowStageOutcome.Denied, firstIssue.Code);
+                emitTerminal(WorkflowStageOutcome.Denied, firstIssue.Code);
                 AppendWorkflowAudit(traceId, classification, AuditOutcomes.Denied, firstIssue.Code, stopwatch.ElapsedMilliseconds);
                 return WorkflowResult.Denied(
                     traceId,
@@ -257,7 +304,7 @@ public sealed class AetherWorkflowOrchestrator
 
             if (request.LaunchSelection is { Mode: LaunchSelectionMode.Strict } selection)
             {
-                var deniedLaunch = plan.Steps.FirstOrDefault(step =>
+                var deniedLaunch = plan!.Steps.FirstOrDefault(step =>
                     string.Equals(step.Action, ActionKinds.LaunchApp, StringComparison.Ordinal)
                     && !selection.Allows(step.AppId));
                 if (deniedLaunch is not null)
@@ -273,6 +320,8 @@ public sealed class AetherWorkflowOrchestrator
                         Classification = classification.Classification.ToWireName(),
                         BrokeredAppId = deniedLaunch.AppId,
                     });
+                    emitter.Emit(WorkflowStage.Validating, WorkflowStageOutcome.Denied, AetherErrorCodes.PlanSelectionAppNotSelected);
+                    emitTerminal(WorkflowStageOutcome.Denied, AetherErrorCodes.PlanSelectionAppNotSelected);
                     return WorkflowResult.Denied(
                         traceId,
                         classification.Classification,
@@ -288,7 +337,12 @@ public sealed class AetherWorkflowOrchestrator
 
             ReportPhase(WorkflowPhase.Authorizing);
             var handlers = BuildHandlers(classification.Classification, catalog);
-            var executionOptions = _options.Execution with { MaxActionsPerPlan = _options.MaxActionsPerPlan };
+            var executionOptions = _options.Execution with
+            {
+                MaxActionsPerPlan = _options.MaxActionsPerPlan,
+                StageObserver = signal => emitter.Emit(
+                    signal.Stage, signal.Outcome, signal.ReasonCode, signal.PlanId, signal.ObservedUtc),
+            };
             ReportPhase(WorkflowPhase.Executing);
             var executor = new PlanExecutor(_validator, _authorizationPolicy, handlers, _auditSink, executionOptions, _timeProvider);
             var execution = await executor.ExecuteAsync(plan, catalog, grant, trace, cancellationToken).ConfigureAwait(false);
@@ -296,6 +350,14 @@ public sealed class AetherWorkflowOrchestrator
             stopwatch.Stop();
             var summary = ExtractSummary(execution);
             var succeeded = execution.Succeeded;
+            emitTerminal(succeeded
+                ? WorkflowStageOutcome.Succeeded
+                : execution.DenialCategory switch
+                {
+                    DenialCategory.Cancelled => WorkflowStageOutcome.Cancelled,
+                    DenialCategory.ProviderUnavailable or DenialCategory.InternalError => WorkflowStageOutcome.Failed,
+                    _ => WorkflowStageOutcome.Denied,
+                }, execution.DenialCode);
             AppendWorkflowAudit(
                 traceId,
                 classification,
@@ -306,7 +368,7 @@ public sealed class AetherWorkflowOrchestrator
             return new WorkflowResult(
                 succeeded,
                 traceId,
-                plan.PlanId,
+                plan!.PlanId,
                 plan,
                 classification.Classification,
                 classification.ReasonCodes,
@@ -325,6 +387,7 @@ public sealed class AetherWorkflowOrchestrator
         catch (BrokerRpcException exception)
         {
             stopwatch.Stop();
+            emitTerminal(WorkflowStageOutcome.Failed, exception.Code);
             AppendWorkflowAudit(traceId, classification, AuditOutcomes.Failed, exception.Code, stopwatch.ElapsedMilliseconds);
             return WorkflowResult.Denied(
                 traceId,
@@ -340,6 +403,7 @@ public sealed class AetherWorkflowOrchestrator
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             stopwatch.Stop();
+            emitTerminal(WorkflowStageOutcome.Cancelled, AetherErrorCodes.WorkflowCancelled);
             AppendWorkflowAudit(traceId, classification, AuditOutcomes.Cancelled, AetherErrorCodes.WorkflowCancelled, stopwatch.ElapsedMilliseconds);
             return WorkflowResult.Denied(
                 traceId,
@@ -355,6 +419,7 @@ public sealed class AetherWorkflowOrchestrator
         catch (Exception)
         {
             stopwatch.Stop();
+            emitTerminal(WorkflowStageOutcome.Failed, AetherErrorCodes.WorkflowFailed);
             AppendWorkflowAudit(traceId, classification, AuditOutcomes.Failed, AetherErrorCodes.WorkflowFailed, stopwatch.ElapsedMilliseconds);
             return WorkflowResult.Denied(
                 traceId,
