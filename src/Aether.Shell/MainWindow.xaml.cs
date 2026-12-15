@@ -248,6 +248,7 @@ public partial class MainWindow : Window
         }
 
         var plannerLabel = PlannerCombo.SelectedIndex == 1 ? "LLM-assisted (PUBLIC, consent)" : "Deterministic (offline)";
+        var plannerModel = PlannerModelLabel();
 
         SetRunningState(true);
         _steps.Clear();
@@ -751,7 +752,7 @@ public partial class MainWindow : Window
         var lines = new List<string>
         {
             $"plan={result.Plan.PlanId} schema={result.Plan.SchemaVersion}",
-            $"planner={result.PlannerProvider} usedModel={result.UsedModel}",
+            $"planner={result.PlannerProvider} usedModel={result.UsedModel} providerModel={PlannerModelLabel()}",
             result.Success ? "validation=PASS" : "validation=DENIED " + (result.DenialCode ?? ""),
         };
         lines.AddRange(result.Plan.Steps.Select((step, index) =>
@@ -957,11 +958,17 @@ public partial class MainWindow : Window
             RenderTelemetry(_lastTelemetry);
         }
 
+        var egressEvents = _auditSink.Snapshot()
+            .Where(entry => string.Equals(entry.EventType, AuditEventTypes.Egress, StringComparison.Ordinal))
+            .ToArray();
+        var egressSucceeded = egressEvents.Count(entry => string.Equals(entry.Outcome, AuditOutcomes.Succeeded, StringComparison.Ordinal));
+        var egressDenied = egressEvents.Count(entry => string.Equals(entry.Outcome, AuditOutcomes.Denied, StringComparison.Ordinal));
         TraceBox.Text =
             $"trace: {result.TraceId}{Environment.NewLine}" +
             $"plan: {result.PlanId ?? "n/a"} ({result.PlannerProvider}, model={result.UsedModel}){Environment.NewLine}" +
             $"classification: {result.Classification.ToWireName()} ({string.Join(", ", result.ClassificationReasons)}){Environment.NewLine}" +
             $"duration: {result.DurationMs} ms{Environment.NewLine}" +
+            $"egress: attempts={egressEvents.Length} succeeded={egressSucceeded} denied={egressDenied}{Environment.NewLine}" +
             $"audit: {verification.EntryCount} entries, chain valid={verification.Valid}{Environment.NewLine}" +
             (result.Summary is null
                 ? ""
@@ -1005,6 +1012,19 @@ public partial class MainWindow : Window
         AppsGrid.IsEnabled = !running;
         DemoPresetButton.IsEnabled = !running;
         DemoLayoutButton.IsEnabled = !running;
+    }
+
+    private string PlannerModelLabel()
+    {
+        if (PlannerCombo.SelectedIndex == 0)
+        {
+            return "deterministic-grammar";
+        }
+
+        var settings = ModelProviderCatalog.FromEnvironment().Planner;
+        return settings.IsValid
+            ? $"{settings.ProviderId}/{settings.Model}"
+            : $"{settings.ProviderId} (unconfigured)";
     }
 
     private string SelectedClassification() =>

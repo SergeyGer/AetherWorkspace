@@ -88,6 +88,47 @@ public class OrchestratorTests
     }
 
     [Fact]
+    public async Task CloudPlanTargetsWebView2ChartUnderStrictSelection()
+    {
+        var (orchestrator, broker, _, cloud) = Create(
+            withCloudPlanner: true,
+            planningMode: PlanGenerationMode.CloudPreferred);
+        var webView2 = broker.Snapshot.Apps.First(app => app.AppId == "sample.risk").Clone();
+        webView2.AppId = "sample.chart.webview2";
+        webView2.DisplayName = "Synthetic Bond Chart (WebView2)";
+        broker.Snapshot.Apps.Add(webView2);
+        var plan = new Aether.Contracts.Models.ActionPlan
+        {
+            SchemaVersion = "1.0",
+            PlanId = "plan-live-webview2",
+            Description = "Live planner WebView2 short plan.",
+            Steps =
+            [
+                new Aether.Contracts.Models.ActionPlanStep { Action = "LaunchApp", AppId = "sample.watchlist" },
+                new Aether.Contracts.Models.ActionPlanStep { Action = "LaunchApp", AppId = "sample.risk" },
+                new Aether.Contracts.Models.ActionPlanStep { Action = "LaunchApp", AppId = "sample.chart.webview2" },
+                new Aether.Contracts.Models.ActionPlanStep { Action = "PublishContext", ContextRef = "synthetic.instrument.vega" },
+                new Aether.Contracts.Models.ActionPlanStep { Action = "ArrangeWindows", Layout = "side-by-side" },
+            ],
+        };
+        cloud.Responder = _ => CloudModelResponse.Ok(AetherJson.Serialize(plan));
+        var selection = Aether.Contracts.Models.LaunchSelectionContext.Strict(
+            ["sample.watchlist", "sample.risk", "sample.chart.webview2"], "live-selection");
+
+        var result = await orchestrator.ExecuteAsync(new WorkflowRequest(
+            "Open Vega analytics with Watchlist, Risk Monitor and WebView2 Chart. Arrange and synchronize all three applications.",
+            DataClassification.Public,
+            LaunchSelection: selection));
+
+        Assert.True(result.Success, result.DenialCode + ": " + result.DenialMessage);
+        Assert.True(result.UsedModel);
+        Assert.Equal("cloud-plan", result.PlannerProvider);
+        Assert.Contains("sample.chart.webview2", broker.LaunchedApps);
+        Assert.DoesNotContain("sample.chart", broker.LaunchedApps);
+        Assert.Null(result.Summary);
+    }
+
+    [Fact]
     public async Task CloudPreferredFallbackIsClearlyLabelledAsDeterministic()
     {
         var (orchestrator, _, _, cloud) = Create(

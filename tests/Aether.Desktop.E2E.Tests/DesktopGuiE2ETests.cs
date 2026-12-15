@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text;
+using System.Text.RegularExpressions;
 using Aether.Broker.Client;
 using Aether.Contracts;
 using Aether.Contracts.Broker;
@@ -402,6 +403,12 @@ public sealed class DesktopGuiE2ETests
             eventsPath = Path.Combine(Path.GetTempPath(), $"aether-demo-events-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}.json");
         }
 
+        if (string.Equals(scenario, "LiveShort25", StringComparison.OrdinalIgnoreCase))
+        {
+            await CaptureLiveShortDemoAsync(eventsPath);
+            return;
+        }
+
         const string northstarCommand = "Open Northstar bond analytics, show the associated risk view, synchronize this instrument across the workspace and summarize the exposure privately.";
         const string vegaCommand = "Open Vega bond analytics, show the associated risk view, synchronize this instrument across the workspace and summarize the exposure privately.";
         var started = DateTimeOffset.UtcNow;
@@ -580,6 +587,193 @@ public sealed class DesktopGuiE2ETests
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(eventsPath))!);
         File.WriteAllText(eventsPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
         Mark("manifest-written");
+    }
+
+    private const string LiveShortInstruction =
+        "Open Vega analytics with Watchlist, Risk Monitor and WebView2 Chart. Arrange and synchronize all three applications.";
+
+    /// <summary>
+    /// 25-second live-LLM short-demo capture. It is intentionally a DemoCapture scenario (never CI):
+    /// it requires a real configured PUBLIC cloud/local provider and fails if the planner falls back
+    /// to deterministic grammar, selects the legacy WPF chart, or the WebView2 bridge does not ack.
+    /// </summary>
+    private async Task CaptureLiveShortDemoAsync(string eventsPath)
+    {
+        var started = DateTimeOffset.UtcNow;
+        var holdScale = double.TryParse(Environment.GetEnvironmentVariable("AETHER_DEMO_HOLD_SCALE"), out var configuredScale)
+            ? Math.Clamp(configuredScale, 0.2, 3.0)
+            : 1.0;
+        Task Hold(double seconds) => Task.Delay(TimeSpan.FromSeconds(seconds * holdScale), CancellationToken.None);
+        var events = new List<object>();
+        void Mark(string name, string? detail = null) =>
+            events.Add(new { name, timestampUtc = DateTimeOffset.UtcNow, detail });
+
+        var samplesExecutable = DesktopExecutableLocator.ResolveWpfSampleApps();
+        var webView2Executable = DesktopExecutableLocator.ResolveWebView2Chart();
+        await using var broker = await NamedPipeBrokerHarness.StartAsync(
+            "demo-capture-liveshort",
+            useWindowsRegistry: true,
+            wpfSamplesExe: samplesExecutable,
+            webView2ChartExe: webView2Executable);
+        using var shell = ShellWindowSession.Launch(broker.EndpointFile, emptyInstruction: true);
+
+        _ = shell.WaitForBackendModeContaining("named-pipe", ShellWindowSession.BackendTimeout);
+        shell.WaitForStatus(text => text.Contains("Registered", StringComparison.Ordinal), ShellWindowSession.RegistrationTimeout, "shell registration");
+        shell.WaitForStatus(
+            text => text.Contains("Application catalog refreshed", StringComparison.Ordinal),
+            ShellWindowSession.ElementTimeout,
+            "application catalog");
+
+        // Preset selects Watchlist, Risk and the WebView2 chart in Strict scope; then enable PUBLIC
+        // synthetic data, explicit consent and the live planner AFTER the preset (the preset resets
+        // the planner to deterministic for its own reference demo).
+        shell.ClickWebView2DemoPreset();
+        shell.SetClassification("PUBLIC");
+        shell.SetPlanningMode(llmAssisted: true);
+        shell.SetCloudConsent(true);
+        // Preset fills the reference instruction; clear it so the short opens on an empty field and
+        // the typed instruction is visibly composed from scratch.
+        shell.SetCommand(string.Empty);
+        Mark("shell-ready");
+        await Hold(2);
+
+        Mark("typing-started");
+        shell.TypeCommandGradually(LiveShortInstruction);
+        Mark("instruction-typed");
+        await Hold(1.5);
+
+        shell.ClickRun();
+        Mark("workflow-started");
+        var status = shell.WaitForStatus(
+            text => text.Contains("Workflow succeeded", StringComparison.Ordinal) || IsTerminalFailure(text),
+            ShellWindowSession.WorkflowTimeout,
+            "live short workflow result");
+        Assert.True(
+            status.Contains("Workflow succeeded", StringComparison.Ordinal),
+            "The live short workflow failed (a live provider failure is not a pass):" + Environment.NewLine + status);
+        var traceId = ExtractTraceId(status);
+        Mark("workflow-succeeded");
+        await Hold(1);
+
+        var planPreview = shell.ReadPlanPreview();
+        Assert.Contains("planner=cloud-plan", planPreview, StringComparison.Ordinal);
+        Assert.Contains("usedModel=True", planPreview, StringComparison.Ordinal);
+        Assert.Contains("validation=PASS", planPreview, StringComparison.Ordinal);
+        Assert.Contains("providerModel=", planPreview, StringComparison.Ordinal);
+        Assert.Contains("app=sample.chart.webview2", planPreview, StringComparison.Ordinal);
+        Assert.DoesNotContain("app=sample.chart\n", planPreview, StringComparison.Ordinal);
+        Assert.DoesNotContain("usedModel=False", planPreview, StringComparison.Ordinal);
+        Mark("plan-preview");
+        await Hold(4);
+
+        await using var operatorClient = await broker.CreateOperatorClientAsync();
+        var layout = await operatorClient.ArrangeWindowsAsync("side-by-side", traceId);
+        Assert.True(layout.Applied, "The live demo layout was not applied: " + layout.DenialCode + " " + layout.DenialMessage);
+        shell.MinimizeMainWindow();
+        Mark("demo-layout");
+        await Hold(1);
+
+        using var automation = new FlaUI.UIA3.UIA3Automation();
+        var windows = WaitForV151Windows(automation, TimeSpan.FromSeconds(40));
+        Assert.Equal(3, windows.Count);
+        Mark("apps-visible");
+        await Hold(4.5);
+
+        SelectWatchlistTicker(windows["watchlist"], "VEGA");
+        Mark("ticker-vega");
+        await Hold(1.5);
+        SelectWatchlistTicker(windows["watchlist"], "ORIN");
+        WaitForWindowText(windows["risk"], "RiskSelectedInstrument", text => text.Contains("ORIN", StringComparison.Ordinal), TimeSpan.FromSeconds(20));
+        WaitForWindowText(
+            windows["webview2"],
+            "WebView2BridgeStatus",
+            text => text.Contains("ack ORIN", StringComparison.Ordinal) && text.Contains("JS points", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(25));
+        Mark("ticker-orin", "risk=ORIN; webview2=ack ORIN");
+        await Hold(4.5);
+
+        shell.RestoreMainWindow();
+        shell.SelectResultTab("Processes");
+        var processesText = shell.ReadProcesses();
+        Mark("processes");
+        await Hold(2);
+        shell.SelectResultTab("Inspector");
+        Mark("inspector");
+        await Hold(3.5);
+        shell.SelectResultTab("Trace / audit");
+        Mark("trace");
+        await Hold(2);
+
+        var traceText = shell.ReadTrace();
+        Mark("capture-complete");
+        await Hold(1);
+
+        var sampleProcesses = Process.GetProcessesByName("Aether.SampleApps").Where(process => !process.HasExited).ToArray();
+        var webView2Processes = Process.GetProcessesByName("Aether.SampleApps.WebView2").Where(process => !process.HasExited).ToArray();
+        var allPids = sampleProcesses.Select(process => process.Id).Concat(webView2Processes.Select(process => process.Id)).ToArray();
+        var planId = Regex.Match(planPreview, @"(?:^|\n)plan=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
+        var providerModel = Regex.Match(planPreview, @"providerModel=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
+        var provider = providerModel.Split('/', 2)[0];
+        var model = providerModel.Contains('/', StringComparison.Ordinal) ? providerModel.Split('/', 2)[1] : providerModel;
+        var egressMatch = Regex.Match(traceText, @"attempts=(\d+) succeeded=(\d+) denied=(\d+)", RegexOptions.CultureInvariant);
+        var selectedApps = new[] { "sample.watchlist", "sample.risk", "sample.chart.webview2" };
+
+        var manifest = new
+        {
+            schemaVersion = "1.0",
+            kind = "windows11-demo-capture",
+            scenario = "LiveShort25",
+            startedAtUtc = started,
+            completedAtUtc = DateTimeOffset.UtcNow,
+            commitSha = Environment.GetEnvironmentVariable("AETHER_DEMO_SHA") ?? string.Empty,
+            runId = Environment.GetEnvironmentVariable("AETHER_DEMO_RUN_ID") ?? string.Empty,
+            traceId,
+            planId,
+            planner = "cloud-plan",
+            provider,
+            model,
+            usedModel = true,
+            classification = "PUBLIC",
+            cloudConsent = true,
+            selectedApps,
+            authorizationOutcome = "validated-and-authorized",
+            egressAttempts = egressMatch.Success ? int.Parse(egressMatch.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : -1,
+            egressSucceeded = egressMatch.Success ? int.Parse(egressMatch.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : -1,
+            egressDenied = egressMatch.Success ? int.Parse(egressMatch.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) : -1,
+            tickers = new[] { "VEGA", "ORIN" },
+            tickerTransitions = new[] { "VEGA->ORIN" },
+            renderAcknowledgements = new[] { "WebView2 ack ORIN" },
+            pids = allPids,
+            webView2 = true,
+            instruction = LiveShortInstruction,
+            planPreview,
+            events,
+        };
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(eventsPath))!);
+        File.WriteAllText(eventsPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static string WaitForWindowText(
+        FlaUI.Core.AutomationElements.Window window,
+        string automationId,
+        Func<string, bool> predicate,
+        TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        var last = string.Empty;
+        while (DateTime.UtcNow < deadline)
+        {
+            var element = window.FindFirstDescendant(criteria => criteria.ByAutomationId(automationId));
+            last = element?.Name ?? string.Empty;
+            if (predicate(last))
+            {
+                return last;
+            }
+
+            Thread.Sleep(250);
+        }
+
+        throw new Xunit.Sdk.XunitException($"Window text '{automationId}' did not satisfy the predicate within {timeout.TotalSeconds:0}s; last='{last}'.");
     }
 
     private static Dictionary<string, FlaUI.Core.AutomationElements.Window> WaitForSampleWindows(

@@ -11,7 +11,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string] $RunDirectory,
-    [ValidateSet('TrackA', 'TrackB', 'V151')]
+    [ValidateSet('TrackA', 'TrackB', 'V151', 'LiveShort25')]
     [string] $Scenario = 'TrackB',
     [string] $EnvironmentFile = 'C:\AetherWorkspace\trusted\.env',
     [string] $Configuration = 'Release'
@@ -37,7 +37,7 @@ if (Test-Path -LiteralPath $EnvironmentFile) {
     }
 }
 
-if ($Scenario -eq 'TrackB') {
+if ($Scenario -in @('TrackB', 'LiveShort25')) {
     $provider = if ([string]::IsNullOrWhiteSpace($env:AETHER_MODEL_PROVIDER)) { 'openai' } else { $env:AETHER_MODEL_PROVIDER.Trim().ToLowerInvariant() }
     if ($provider -eq 'gemini') {
         if ([string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY) -or
@@ -136,8 +136,20 @@ $captureManifest = [ordered]@{
     rawSha256 = (Get-FileHash -LiteralPath $rawTarget -Algorithm SHA256).Hash.ToLowerInvariant()
     eventsFile = $eventsPath
     traceId = $events.traceId
+    planId = $events.planId
     planner = $events.planner
+    provider = $events.provider
+    model = $events.model
     usedModel = $events.usedModel
+    classification = $events.classification
+    cloudConsent = $events.cloudConsent
+    selectedApps = @($events.selectedApps)
+    authorizationOutcome = $events.authorizationOutcome
+    egressAttempts = $events.egressAttempts
+    egressSucceeded = $events.egressSucceeded
+    egressDenied = $events.egressDenied
+    tickerTransitions = @($events.tickerTransitions)
+    renderAcknowledgements = @($events.renderAcknowledgements)
     pids = @($events.pids)
     tickers = @($events.tickers)
     testExit = $testExit
