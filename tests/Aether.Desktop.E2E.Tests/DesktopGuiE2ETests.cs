@@ -683,8 +683,19 @@ public sealed class DesktopGuiE2ETests
             appId => health.AppRuntime.Single(item => item.AppId == appId).CurrentProcessId);
         Assert.Equal(3, firstRuntimePids.Values.Distinct().Count());
         var appsObservation = shell.ReadAppsObservation();
-        var appsGridText = shell.ReadAppsGridText();
         var processesBeforeLayout = shell.ReadProcesses();
+        // UIA can briefly expose a partial DataGrid row set right after the projection refresh; retry
+        // until every authoritative PID and both health states are visible in Applications.
+        var gridDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(8);
+        var appsGridText = shell.ReadAppsGridText();
+        while (DateTime.UtcNow < gridDeadline
+               && (!firstRuntimePids.Values.All(pid => appsGridText.Contains(pid.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal))
+                   || !appsGridText.Contains("HEALTHY", StringComparison.Ordinal)
+                   || !appsGridText.Contains("STOPPED", StringComparison.Ordinal)))
+        {
+            await Task.Delay(200);
+            appsGridText = shell.ReadAppsGridText();
+        }
         foreach (var appId in selection)
         {
             Assert.Contains($"{appId}  status=HEALTHY  pid={firstRuntimePids[appId]}", processesBeforeLayout, StringComparison.Ordinal);
