@@ -849,7 +849,7 @@ public sealed class DesktopGuiE2ETests
         Mark("capture-complete");
         await Hold(1);
 
-        var allPids = afterRepeatPids;
+        var allPids = afterRepeatPids.OrderBy(pid => pid).ToArray();
         var planId = Regex.Match(planPreview, @"(?:^|\n)plan=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
         var providerModel = Regex.Match(planPreview, @"providerModel=([^\s]+)", RegexOptions.CultureInvariant).Groups[1].Value;
         var provider = providerModel.Split('/', 2)[0];
@@ -909,11 +909,13 @@ public sealed class DesktopGuiE2ETests
                 planId = repeatPlanId,
                 planner = "cloud-plan",
                 usedModel = true,
-                pidsBefore = firstRunPids,
-                pidsAfter = afterRepeatPids,
-                samePids = firstRunPids.SequenceEqual(afterRepeatPids),
+                // Compare sorted PID sets: afterRepeatPids is in selection order while AppPids is
+                // sorted numerically, so a raw sequence comparison would report a false negative.
+                pidsBefore = firstRunPids.OrderBy(pid => pid).ToArray(),
+                pidsAfter = afterRepeatPids.OrderBy(pid => pid).ToArray(),
+                samePids = firstRunPids.OrderBy(pid => pid).SequenceEqual(afterRepeatPids.OrderBy(pid => pid)),
                 planPreview = repeatPlanPreview,
-                runtimePids = afterRepeatPids,
+                runtimePids = afterRepeatPids.OrderBy(pid => pid).ToArray(),
             },
             events,
         };
