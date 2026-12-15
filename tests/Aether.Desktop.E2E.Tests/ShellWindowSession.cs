@@ -361,20 +361,20 @@ internal sealed class ShellWindowSession : IDisposable
     /// <summary>Sets every application selection checkbox through UIA and returns the row count.</summary>
     public int SetAllAppSelections(bool selected)
     {
+        // Activate the Shell with a harmless click on its observation text; the first click on an
+        // inactive window only activates it. DataGridCheckBoxColumn then needs a real checkbox
+        // click so the focused cell commits the TwoWay IsSelected binding used by refresh.
+        WaitForElement("AppsObservationText", ElementTimeout).Click();
+        Thread.Sleep(120);
         var grid = WaitForElement("AppsGrid", ElementTimeout);
         var boxes = grid.FindAllDescendants(criteria => criteria.ByControlType(ControlType.CheckBox));
         foreach (var box in boxes)
         {
             var checkBox = box.AsCheckBox();
-            checkBox.Focus();
-            Thread.Sleep(60);
             if ((checkBox.IsChecked == true) != selected)
             {
-                // Focus first, then real mouse click: the first click on an inactive window would
-                // only activate it, and DataGridCheckBoxColumn needs the focused cell to commit the
-                // TwoWay IsSelected binding used by the refresh projection.
                 checkBox.Click();
-                Thread.Sleep(60);
+                Thread.Sleep(80);
             }
         }
 
