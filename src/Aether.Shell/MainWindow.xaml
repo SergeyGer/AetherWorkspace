@@ -124,7 +124,7 @@
                 <TextBlock x:Name="TimelineLabel" DockPanel.Dock="Top" FontSize="10" Foreground="#FF6B6B6B"
                            Margin="0,0,0,4" Text="Recorded run sequence (read-only; timestamps are actual stage boundaries)."
                            AutomationProperties.AutomationId="TimelineLabel" />
-                <TextBox x:Name="TimelineBox" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas"
+                <TextBox x:Name="TimelineBox" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="9"
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" BorderThickness="0"
                          AutomationProperties.AutomationId="TimelineBox"
                          AutomationProperties.Name="Recorded stage timeline" />

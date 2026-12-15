@@ -20,7 +20,7 @@ public class StageTimelineFormatterTests
         var text = StageTimelineFormatter.Format(events);
         var rows = text.Split(Environment.NewLine).Select(line => StageTimelineFormatter.TryParseEventLine(line, out var row) ? row : null).Where(row => row is not null).ToArray();
 
-        Assert.Contains("Recorded run sequence", text);
+        Assert.StartsWith("run=run-1 trace=0123456789abcdef0123456789abcdef", text);
         Assert.Equal(3, rows.Length);
         Assert.Equal([1, 2, 3], rows.Select(row => row!.Sequence));
         Assert.Equal("VALIDATING", rows[0]!.Stage);

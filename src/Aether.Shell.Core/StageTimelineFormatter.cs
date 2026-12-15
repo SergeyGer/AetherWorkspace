@@ -15,10 +15,11 @@ public static class StageTimelineFormatter
         }
 
         var ordered = events.OrderBy(item => item.Sequence).ToArray();
+        // The visible header above the box carries the read-only/recorded disclosure; keep the
+        // content to the run header plus event rows so all stages fit without scrolling.
         var lines = new List<string>
         {
             $"run={ordered[0].RunId} trace={ordered[0].TraceId}",
-            "Recorded run sequence (read-only; timestamps are actual stage boundaries).",
         };
         foreach (var item in ordered)
         {
