@@ -354,6 +354,36 @@ internal sealed class ShellWindowSession : IDisposable
         return string.Join(" | ", names);
     }
 
+    /// <summary>Invokes the Applications Refresh button.</summary>
+    public void ClickRefreshApps() =>
+        WaitForElement("RefreshAppsButton", ElementTimeout).AsButton().Invoke();
+
+    /// <summary>Sets every application selection checkbox through UIA and returns the row count.</summary>
+    public int SetAllAppSelections(bool selected)
+    {
+        var grid = WaitForElement("AppsGrid", ElementTimeout);
+        var boxes = grid.FindAllDescendants(criteria => criteria.ByControlType(ControlType.CheckBox));
+        foreach (var box in boxes)
+        {
+            var checkBox = box.AsCheckBox();
+            if ((checkBox.IsChecked == true) != selected)
+            {
+                checkBox.IsChecked = selected;
+            }
+        }
+
+        return boxes.Length;
+    }
+
+    /// <summary>Reads the application selection checkboxes through UIA.</summary>
+    public bool[] ReadAppSelections()
+    {
+        var grid = WaitForElement("AppsGrid", ElementTimeout);
+        return grid.FindAllDescendants(criteria => criteria.ByControlType(ControlType.CheckBox))
+            .Select(box => box.AsCheckBox().IsChecked == true)
+            .ToArray();
+    }
+
     /// <summary>Reads the broker runtime observation summary above the Applications grid.</summary>
     public string ReadAppsObservation() =>
         ReadText(WaitForElement("AppsObservationText", ElementTimeout));
