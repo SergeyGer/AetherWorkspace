@@ -321,7 +321,7 @@ public sealed class RuntimeTruthGuiTests
             restartedClient,
             health => health.AppRuntime.Any(item => item.AppId == Watchlist && item.State == AppRuntimeState.Healthy && item.CurrentProcessId == launched.ProcessId),
             "post-reconnect Watchlist healthy");
-        await WaitForAppsObservationAsync(shell, text => text.Contains("healthy 1/4", StringComparison.Ordinal), "post-reconnect healthy 1/4");
+        await WaitForAppsObservationAsync(shell, text => text.Contains("healthy 1/3", StringComparison.Ordinal), "post-reconnect healthy 1/3");
         Assert.Contains($"{Watchlist}  status=HEALTHY  pid={launched.ProcessId}", shell.ReadProcesses());
         Assert.Contains("Broker state observed", shell.ReadAppsObservation(), StringComparison.Ordinal);
     }

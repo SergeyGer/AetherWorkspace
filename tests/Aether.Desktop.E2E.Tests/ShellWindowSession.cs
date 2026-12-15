@@ -368,7 +368,9 @@ internal sealed class ShellWindowSession : IDisposable
             var checkBox = box.AsCheckBox();
             if ((checkBox.IsChecked == true) != selected)
             {
-                checkBox.IsChecked = selected;
+                // Real mouse click (not just setting the UIA state) so WPF DataGridCheckBoxColumn
+                // focuses the cell and commits the TwoWay IsSelected binding used by refresh.
+                checkBox.Click();
             }
         }
 
