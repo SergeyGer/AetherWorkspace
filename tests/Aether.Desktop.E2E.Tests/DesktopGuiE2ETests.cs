@@ -702,14 +702,14 @@ public sealed class DesktopGuiE2ETests
 
         var planPreview = shell.ReadPlanPreview();
         Assert.Contains("planner=cloud-plan", planPreview, StringComparison.Ordinal);
-        Assert.Contains("usedModel=True", planPreview, StringComparison.Ordinal);
+        Assert.Contains("usedModel=true", planPreview, StringComparison.Ordinal);
         Assert.Contains("validation=PASS", planPreview, StringComparison.Ordinal);
         Assert.Contains("authorization=PASS", planPreview, StringComparison.Ordinal);
         Assert.Contains("execution=success", planPreview, StringComparison.Ordinal);
         Assert.Contains("providerModel=openai/gpt-4o-mini", planPreview, StringComparison.Ordinal);
         Assert.Contains("app=sample.chart.webview2", planPreview, StringComparison.Ordinal);
         Assert.DoesNotContain("app=sample.chart\n", planPreview, StringComparison.Ordinal);
-        Assert.DoesNotContain("usedModel=False", planPreview, StringComparison.Ordinal);
+        Assert.DoesNotContain("usedModel=false", planPreview, StringComparison.Ordinal);
         Mark("plan-preview");
         await Hold(4);
 
@@ -822,7 +822,7 @@ public sealed class DesktopGuiE2ETests
         var repeatTraceId = ExtractTraceId(repeatStatus);
         var repeatPlanPreview = shell.ReadPlanPreview();
         Assert.Contains("planner=cloud-plan", repeatPlanPreview, StringComparison.Ordinal);
-        Assert.Contains("usedModel=True", repeatPlanPreview, StringComparison.Ordinal);
+        Assert.Contains("usedModel=true", repeatPlanPreview, StringComparison.Ordinal);
         Assert.Contains("app=sample.chart.webview2", repeatPlanPreview, StringComparison.Ordinal);
         shell.WaitForAppsObservation(
             text => text.Contains("healthy 3/4", StringComparison.Ordinal),
