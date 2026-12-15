@@ -1,10 +1,12 @@
 # 25-second live-LLM demo — publication metadata and approval
 
 Status: **v1.1 final-quality-correction release approved by the owner on 2026-12-15** for the exact
-new SHA-256 values listed below (AC-R07). GitHub Quick Demo and docs are published by the repository
-PR; no Reddit, YouTube, LinkedIn or X post has been made by the agent. External posting is an owner
-action. The v1.5.2 full walkthrough stays available at
-[https://youtu.be/gYbkSSczabY](https://youtu.be/gYbkSSczabY).
+new SHA-256 values listed below (AC-R07), and **published on YouTube by the owner** at
+[https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0) (25-second live demo; linked from the
+README and v1.5.3 release notes). GitHub Quick Demo and docs are published by the repository PR; the
+agent did not perform the YouTube upload or visibility change, and no Reddit, LinkedIn or X post has
+been made by the agent. Remaining external posting is an owner action. The v1.5.2 full walkthrough
+stays available at [https://youtu.be/gYbkSSczabY](https://youtu.be/gYbkSSczabY).
 
 The previously approved **v1.0** short is preserved unchanged under
 [`docs/assets/archive/v1.0/`](../assets/archive/v1.0/README.md); its approval applies only to those
@@ -37,7 +39,12 @@ The v1.1 capture is from approved commit `23ea502c531bd80742539afc4498ce1745aea6
 22640, Risk 27836, WebView2 25680 (legacy WPF chart STOPPED); repeat run trace
 `e84d31d9a05c24dd1845e78baf529f54` reused the same PIDs.
 
-## YouTube Shorts metadata (live take)
+## Owner-published YouTube video (25-second live demo)
+
+Published URL: **[https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0)** (owner action; the
+agent did not upload or change visibility). The metadata and settings below are retained for
+handover/verification; the vertical Short is the primary YouTube asset and the landscape master is
+for Reddit/GitHub.
 
 **Title**
 
@@ -59,8 +66,8 @@ Evidence: https://github.com/SergeyGer/AetherWorkspace/blob/main/docs/testing/ev
 
 **Visibility / settings**
 
-- Upload `AetherWorkspace_Demo_25s_9x16.mp4` as **Unlisted** for owner review (not confidential);
-  after approval, switch the same upload to **Public**.
+- The owner-published video is at [https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0). If
+  re-uploading, use `AetherWorkspace_Demo_25s_9x16.mp4` (Unlisted for review, then Public).
 - Audience: not made for kids; category: Science & Technology; language: English.
 - Captions: upload `EN.srt`; do not burn captions into the primary masters. The optional captioned
   variant is only for the landscape Reddit export.
@@ -101,8 +108,8 @@ Full walkthrough: https://youtu.be/gYbkSSczabY
 - Use the landscape master and `thumbnail-16x9.png`; the optional
   `AetherWorkspace_Demo_25s_16x9_v1.1_captioned.mp4` is the muted-friendly variant. Keep the
   synthetic-data/edited-for-brevity disclosure in the post.
-- Do not post until the owner has approved both versions for publication (approved 2026-12-15 for
-  the exact hashes above).
+- Both versions were approved 2026-12-15 for the exact hashes above; the owner has published the
+  YouTube link. Reddit posting remains an owner action following community rules.
 
 ## GitHub / docs handover
 
@@ -146,8 +153,9 @@ synthetic-data/edited-for-brevity disclosure and link the evidence.
 - [x] Both versions reviewed at 1080p; 360 px-wide preview reviewed (dense Timeline/Processes require
   full resolution); actual-phone playback NOT RUN.
 - [x] Owner approved each exact new SHA-256 on 2026-12-15, including optional captioned export.
-- [ ] YouTube upload switched from Unlisted to Public only after owner review; Reddit post follows
-  community rules (owner action; not performed by the agent).
+- [x] Owner published the 25-second demo on YouTube: [https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0)
+  (owner action; agent did not upload). Reddit/LinkedIn/X posting remains an owner action following
+  community rules.
 - [x] T04 empty-selection preservation and broker-restart reconnect are automated (PR #172; T04/T04b)
   and pass CI + physical reference-desktop runs; these post-capture hardening changes do not alter the
   approved media bytes or the `23ea502…` capture provenance.
@@ -171,4 +179,6 @@ synthetic-data/edited-for-brevity disclosure and link the evidence.
   `archive/v1.0/AetherWorkspace_Demo_25s_9x16.mp4` (`532a5766…`): approved 2026-12-15 for the then-
   current release; superseded by v1.1 and preserved under
   [`docs/assets/archive/v1.0/`](../assets/archive/v1.0/README.md).
-- External uploads (Reddit/YouTube/LinkedIn/X): **not performed** by the agent for either release.
+- External uploads: the owner published the 25-second demo on YouTube at
+  [https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0); the agent did not perform uploads or
+  visibility changes for either release. Reddit/LinkedIn/X remain owner actions.

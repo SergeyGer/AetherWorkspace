@@ -4,12 +4,17 @@ Status legend: **Done** = implemented with committed automated evidence; **Parti
 key parts implemented and tested, milestone gate not fully met; **Not started** = planned
 only. Every claim below points at code and tests in this repository.
 
-**Current snapshot:** **v1.5.2 hero presentation patch is released** (previous hero intro/outro added to the reviewed V151 video; no runtime changes). v1.5.1 remains the functional release. **v1.5.1 Workspace UX & AI Command Center is released** (AI Command Center,
+**Current snapshot:** **v1.5.3 Final quality correction is released** — authoritative live
+application state (Applications/Processes consistent, current PIDs/health, race-safe refresh,
+selection-preserving in-place rows, reconnect), truthful requested-vs-actual provenance, genuine
+ordered stage events/Timeline before execution, and the owner-approved v1.1 25-second live-LLM demo
+(owner-published at [https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0)). The **v1.5.2 hero
+presentation patch** and **v1.5.1 Workspace UX & AI Command Center** remain released. **v1.5.1 Workspace UX & AI Command Center is released** (AI Command Center,
 trusted application selection/lifecycle, Preferred/Strict whole-plan scope, local instruction
 templates, reviewed caption-free V151 hero). Physical reference-full 616/616 PASS and a clean
 100-cycle UI rerun PASS; the combined final gate's UI step failed in that session and is retained as
-failed evidence, not relabelled PASS. All planned milestones **M0 through v1.5.1** are delivered.
-Release notes: `docs/releases/v1.5.1.md`. The authoritative
+failed evidence, not relabelled PASS. All planned milestones **M0 through v1.5.3** are delivered.
+Release notes: `docs/releases/v1.5.3.md` (current), `docs/releases/v1.5.2.md`, `docs/releases/v1.5.1.md`. The authoritative
 versioned summary is the
 [Wiki Project status](https://github.com/SergeyGer/AetherWorkspace/wiki/Project-Status).
 

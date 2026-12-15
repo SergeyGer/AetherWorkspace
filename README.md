@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/SergeyGer/AetherWorkspace/actions/workflows/ci.yml/badge.svg)](https://github.com/SergeyGer/AetherWorkspace/actions/workflows/ci.yml)
 [![coverage](docs/assets/coverage-badge.svg)](docs/testing/coverage.md)
-[![tests](https://img.shields.io/badge/tests-600%20passing-brightgreen)](https://github.com/SergeyGer/AetherWorkspace/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-621%20passing-brightgreen)](https://github.com/SergeyGer/AetherWorkspace/actions/workflows/ci.yml)
+[![release](https://img.shields.io/badge/release-v1.5.3-C9A74A)](https://github.com/SergeyGer/AetherWorkspace/releases/tag/v1.5.3)
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![C%23 14](https://img.shields.io/badge/C%23-14-239120)
 ![WPF](https://img.shields.io/badge/WPF-Windows%2011-0C54C2)
@@ -28,6 +29,59 @@ through an authenticated local broker. All fixtures are synthetic.
 > claim or a PII guarantee. Detailed status, evidence and technical reference live in the
 > **[Wiki](https://github.com/SergeyGer/AetherWorkspace/wiki)**; boundaries are in
 > [What this is — and is not](#what-this-is--and-is-not).
+
+## Role of AI
+
+AI in AetherWorkspace is an **untrusted planner (and optional private summarizer), never an
+authority**. A language model may propose a typed `ActionPlan` or a bounded summary, but the
+deterministic validator, capability authorizer, egress policy, executor, local broker and
+hash-chained audit decide and record what actually happens; the model never receives shell, OS,
+desktop or credential access. The default path is deterministic and offline. Model use is opt-in
+and bounded: local providers stay local, cloud planning/summarization requires PUBLIC data plus
+explicit consent, and every denial is fail-closed. The repository also includes a live-LLM demo
+and evaluation harness — but no AI output can bypass the governed execution boundary.
+
+## Project at a glance
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontSize':'16px','primaryColor':'#0C2539','primaryTextColor':'#F4EFE4','primaryBorderColor':'#C9A74A','lineColor':'#7C97AD','secondaryColor':'#102F46','tertiaryColor':'#0A1B2B'}}}%%
+flowchart LR
+  subgraph proposal["1 · PROPOSAL"]
+    direction TB
+    operator["Operator instruction"]:::input
+    planner["Planner<br/>AI (optional) or deterministic grammar"]:::ai
+    plan["Typed ActionPlan<br/>untrusted proposal"]:::artifact
+    operator --> planner --> plan
+  end
+  subgraph control["2 · GOVERNED CONTROL PLANE"]
+    direction TB
+    policy["Validate · authorize · budget<br/>egress policy · audit"]:::control
+    broker["Local broker<br/>authenticated local IPC"]:::control
+    policy -->|"authorized steps only"| broker
+  end
+  subgraph runtime["3 · DESKTOP RUNTIME"]
+    direction TB
+    apps["WPF Watchlist · WPF Risk"]:::app
+    webview["Independent WebView2 chart"]:::app
+    context["Typed context<br/>FDC3-aligned subset"]:::app
+    broker --> apps
+    broker --> webview
+    broker --> context
+  end
+  plan -->|"strict schema"| policy
+  policy -. "hash-chained metadata" .-> audit[("Audit trail")]:::audit
+  planner -. "optional model call<br/>PUBLIC + explicit consent only" .-> egress["Egress gateway"]:::guard
+  classDef input fill:#F4EFE4,stroke:#C9A74A,color:#0C2539,stroke-width:1.5px
+  classDef ai fill:#1B3A52,stroke:#C9A74A,color:#F4EFE4,stroke-width:2px
+  classDef artifact fill:#102F46,stroke:#93A7B8,color:#F4EFE4
+  classDef control fill:#0C2539,stroke:#C9A74A,color:#F4EFE4,stroke-width:2px
+  classDef app fill:#F4EFE4,stroke:#2D6CDF,color:#0C2539
+  classDef audit fill:#0A1B2B,stroke:#C9A74A,color:#E7CD92
+  classDef guard fill:#2A1F14,stroke:#C9A74A,color:#E7CD92
+```
+
+*Proposal → governed control plane → local runtime. The model never touches the desktop directly;
+only authorized typed steps and context cross into the broker.*
 
 ## See it working
 
@@ -56,8 +110,10 @@ voiceover, no burned captions. The recorded field state shows all three selected
 (PIDs 22640, 27836, 25680), the legacy WPF chart `STOPPED`, and a read-only stage timeline; the
 vertical cut uses same-frame stacked Watchlist/Risk/WebView2 bands for the sync.
 
-▶ **[Landscape master (16:9)](docs/assets/AetherWorkspace_Demo_25s_16x9.mp4)** ·
-**[Vertical Short (9:16)](docs/assets/AetherWorkspace_Demo_25s_9x16.mp4)** ·
+▶ **[Watch the 25-second live demo on YouTube](https://youtu.be/Ie9wS5eE4F0)**
+
+[Landscape master (16:9)](docs/assets/AetherWorkspace_Demo_25s_16x9.mp4) ·
+[Vertical Short (9:16)](docs/assets/AetherWorkspace_Demo_25s_9x16.mp4) ·
 [optional captioned 16:9](docs/assets/AetherWorkspace_Demo_25s_16x9_v1.1_captioned.mp4) ·
 [thumbnail](docs/assets/thumbnail-16x9.png) ·
 [EN.srt](docs/assets/EN.srt) ·
@@ -65,7 +121,8 @@ vertical cut uses same-frame stacked Watchlist/Risk/WebView2 bands for the sync.
 [publication metadata](docs/demo/live-short25-publication.md).
 
 The v1.5.2 hero above remains the full walkthrough. The short is a separate, live-model
-demonstration; Reddit/YouTube uploads are owner actions using the prepared metadata. The previous
+demonstration; the owner published it on YouTube at [youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0),
+and remaining social uploads are owner actions using the prepared metadata. The previous
 v1.0 short is preserved under [`docs/assets/archive/v1.0/`](docs/assets/archive/v1.0/README.md);
 its approval does not carry forward.
 
@@ -143,7 +200,7 @@ Choose the path that matches the time you have.
 | Understand the product | 5 min | Purpose, key concepts, safety boundaries | [Wiki: Home](https://github.com/SergeyGer/AetherWorkspace/wiki) |
 | Run the Windows desktop app without building | 5 min | Unsigned portable WPF bundle + one-command launcher; verify checksums first | [Latest release](https://github.com/SergeyGer/AetherWorkspace/releases/latest) |
 | Run the reference workflow | 10 min | Real trace, plan, denials and private summary | [Quick start](docs/quickstart.md) |
-| See status, evidence and roadmap | 5 min | Milestones v0.1–v1.5.1, CI and desktop evidence | [Wiki: Project status](https://github.com/SergeyGer/AetherWorkspace/wiki/Project-Status) |
+| See status, evidence and roadmap | 5 min | Milestones v0.1–v1.5.3, CI and desktop evidence | [Wiki: Project status](https://github.com/SergeyGer/AetherWorkspace/wiki/Project-Status) |
 | Explore architecture and decisions | 20 min | Component map, invariants, ADRs | [Wiki: Architecture](https://github.com/SergeyGer/AetherWorkspace/wiki/Architecture) |
 | Run the Windows 11 test strategy | 30 min | R1 lifecycle, deterministic counters, evidence rules | [Wiki: Testing strategy](https://github.com/SergeyGer/AetherWorkspace/wiki/Testing-Strategy-Windows11) |
 | Extend contracts safely | 1 h | Contract studio, schemas, review/validate workflow | [Wiki: Development guide](https://github.com/SergeyGer/AetherWorkspace/wiki/Development-Guide) |

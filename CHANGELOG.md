@@ -3,7 +3,7 @@
 All notable changes to this reference implementation are recorded here. Version labels follow the
 implementation-plan milestones; release assets are published on GitHub Releases.
 
-## [Unreleased] — v1.1 final quality correction (25-second live demo)
+## [v1.5.3] — Final quality correction (25-second live demo + lifecycle/stage evidence)
 
 Corrective release for #165 (FIX-01/02/03, VID-01–06, QA-01); earlier #156 remains historical. All
 commits/tests/docs are English.
@@ -48,11 +48,15 @@ commits/tests/docs are English.
   (`INotifyPropertyChanged`) so polling never detaches a selection edit, and `IsSelected` commits
   immediately (`UpdateSourceTrigger=PropertyChanged`); T04 now automates empty-selection preservation
   and T04b automates broker-restart reconnect reconciliation. CI required checks green on merge heads
-  #166–#171; residual NOT RUN items are actual-phone playback/platform overlay review only (T04/T04b
+  #166–#172; residual NOT RUN items are actual-phone playback/platform overlay review only (T04/T04b
   passed CI and a direct physical reference-desktop run). The capture provenance remains `23ea502…`;
   the T04 hardening does not change the approved media bytes.
 - **Docs:** README Quick Demo, assets README (+ archive), narration script, runbook, publication
-  metadata, CHANGELOG, tools/demo README and Wiki pages updated; v1.5.2 walkthrough unchanged.
+  metadata, CHANGELOG, tools/demo README and Wiki pages updated; v1.5.2 walkthrough unchanged. README
+  now explains the role of AI and carries a top-level project diagram; the owner-published 25-second
+  YouTube video is linked at [https://youtu.be/Ie9wS5eE4F0](https://youtu.be/Ie9wS5eE4F0).
+- Release details: `docs/releases/v1.5.3.md`; release assets (portable, Windows desktop bundle,
+  source snapshot, SBOM, checksums) are built by the tag-triggered release workflow.
   Raw capture and credentials remain local; Reddit/YouTube uploads are owner actions.
 
 ## [v1.5.2] — Hero intro/outro presentation patch
