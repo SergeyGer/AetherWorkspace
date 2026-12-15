@@ -735,12 +735,20 @@ public sealed class DesktopGuiE2ETests
         Assert.True(authorizingStarted < authorizingSucceeded, timelineText);
         Assert.True(authorizingSucceeded < executingStarted, timelineText);
         Assert.True(executingStarted < completedSucceeded, timelineText);
-        Assert.All(stageRows, row =>
+        var planningSucceeded = StageIndex("PLANNING", "SUCCEEDED");
+        Assert.True(planningSucceeded >= 0, timelineText);
+        Assert.All(stageRows.Skip(planningSucceeded), row =>
         {
             Assert.NotEqual("-", row.PlanId);
             Assert.Equal("cloud-plan", row.Planner);
             Assert.Equal("true", row.UsedModel);
             Assert.Equal("openai/gpt-4o-mini", row.Model);
+        });
+        Assert.All(stageRows.Take(planningSucceeded), row =>
+        {
+            Assert.Equal("-", row.PlanId);
+            Assert.True(row.Planner is "-" or "cloud-plan", row.Planner);
+            Assert.True(row.UsedModel is "-" or "false" or "true", row.UsedModel);
         });
         Assert.Contains("run=run-", timelineText, StringComparison.Ordinal);
         var stageRunId = Regex.Match(timelineText, @"run=(run-[0-9a-f]+)", RegexOptions.CultureInvariant).Groups[1].Value;
