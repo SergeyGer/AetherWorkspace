@@ -1,0 +1,27 @@
+1
+00:00:00,200 --> 00:00:03,320
+One instruction. Three independent Windows apps.
+
+2
+00:00:03,450 --> 00:00:05,322
+Watch what happens.
+
+3
+00:00:06,100 --> 00:00:08,524
+A live LLM proposes a plan.
+
+4
+00:00:09,050 --> 00:00:12,266
+Policy validates and authorizes before execution.
+
+5
+00:00:13,050 --> 00:00:17,298
+Select an instrument. Risk and chart update through local IPC.
+
+6
+00:00:17,900 --> 00:00:20,156
+The execution trace is visible.
+
+7
+00:00:20,200 --> 00:00:25,000
+AI proposes. Policy decides. Code executes. AetherWorkspace.

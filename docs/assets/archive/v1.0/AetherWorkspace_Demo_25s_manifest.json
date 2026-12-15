@@ -1,0 +1,356 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "aetherworkspace-25s-live-demo-manifest",
+  "generatedAtUtc": "2026-12-15T10:24:55.963515Z",
+  "scenario": "LiveShort25",
+  "capture": {
+    "approvedSha": "ad64946451a43b8555716c4de23fb31c57e9f5f8",
+    "runId": "demo-20261215-110601-ad649464",
+    "capturedAtUtc": "2026-12-15T10:07:15.7821091Z",
+    "traceId": "dd647429e20a6b7c1976b46ed6cd8f87",
+    "planId": "plan-1",
+    "planner": "cloud-plan",
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "usedModel": true,
+    "classification": "PUBLIC",
+    "cloudConsent": true,
+    "selectedApps": [
+      "sample.watchlist",
+      "sample.risk",
+      "sample.chart.webview2"
+    ],
+    "authorizationOutcome": "validated-and-authorized",
+    "egress": {
+      "attempts": 1,
+      "succeeded": 1,
+      "denied": 0
+    },
+    "tickers": [
+      "VEGA",
+      "ORIN"
+    ],
+    "tickerTransitions": [
+      "VEGA->ORIN"
+    ],
+    "renderAcknowledgements": [
+      "WebView2 ack ORIN"
+    ],
+    "pids": [
+      3920,
+      15416,
+      28636
+    ],
+    "rawSha256": "66a73d889c8946269f6a74116f569751c3a2592ce2f32781418bd13f1c7c9afc",
+    "rawDurationSeconds": 52.833,
+    "instruction": "Open Vega analytics with Watchlist, Risk Monitor and WebView2 Chart. Arrange and synchronize all three applications.",
+    "planPreview": "plan=plan-1 schema=1.0\r\nplanner=cloud-plan usedModel=True providerModel=openai/gpt-4o-mini\r\nvalidation=PASS\r\n1. LaunchApp app=sample.watchlist\r\n2. LaunchApp app=sample.risk\r\n3. LaunchApp app=sample.chart.webview2\r\n4. PublishContext context=synthetic.instrument.vega\r\n5. ArrangeWindows layout=side-by-side",
+    "repeatRun": {
+      "traceId": "8e8a7d5d40c3ea0c8e64502bf1c1fdbd",
+      "planId": "plan-1",
+      "planner": "cloud-plan",
+      "usedModel": true,
+      "pidsBefore": [
+        3920,
+        15416,
+        28636
+      ],
+      "pidsAfter": [
+        3920,
+        15416,
+        28636
+      ],
+      "samePids": true
+    }
+  },
+  "edit": {
+    "timeline": "short25-timeline.json",
+    "timelineSha256": "b3eb76ccf9e68d57d305a727316f2afa735459688dfe3215c479607b76e7c2dc",
+    "durationSeconds": 25.0,
+    "landscape": [
+      {
+        "name": "command-center",
+        "sourceEvent": "shell-ready",
+        "sourceStartSeconds": 6.742,
+        "durationSeconds": 2.0,
+        "targetStartSeconds": 0.0,
+        "label": "ONE INSTRUCTION",
+        "verticalCropX": null
+      },
+      {
+        "name": "typing",
+        "sourceEvent": "typing-started",
+        "sourceStartSeconds": 9.198,
+        "durationSeconds": 4.0,
+        "targetStartSeconds": 2.0,
+        "label": "ONE INSTRUCTION",
+        "verticalCropX": null
+      },
+      {
+        "name": "plan",
+        "sourceEvent": "plan-preview",
+        "sourceStartSeconds": 21.95,
+        "durationSeconds": 3.0,
+        "targetStartSeconds": 6.0,
+        "label": "LIVE LLM PLAN",
+        "verticalCropX": null
+      },
+      {
+        "name": "apps",
+        "sourceEvent": "apps-visible",
+        "sourceStartSeconds": 27.718,
+        "durationSeconds": 4.0,
+        "targetStartSeconds": 9.0,
+        "label": "POLICY VALIDATED",
+        "verticalCropX": null
+      },
+      {
+        "name": "sync",
+        "sourceEvent": "ticker-vega",
+        "sourceStartSeconds": 32.307,
+        "durationSeconds": 5.0,
+        "targetStartSeconds": 13.0,
+        "label": "SYNCHRONIZED WORKSPACE",
+        "verticalCropX": null
+      },
+      {
+        "name": "trace",
+        "sourceEvent": "processes",
+        "sourceStartSeconds": 38.703,
+        "durationSeconds": 3.0,
+        "targetStartSeconds": 18.0,
+        "label": "EXECUTION TRACE",
+        "verticalCropX": null
+      },
+      {
+        "name": "endcard",
+        "sourceEvent": null,
+        "targetStartSeconds": 21.0,
+        "durationSeconds": 4.0,
+        "image": "endcard-16x9.png"
+      }
+    ],
+    "vertical": [
+      {
+        "name": "command-center",
+        "sourceEvent": "shell-ready",
+        "sourceStartSeconds": 6.742,
+        "durationSeconds": 2.0,
+        "targetStartSeconds": 0.0,
+        "label": "ONE INSTRUCTION",
+        "verticalCropX": 300
+      },
+      {
+        "name": "typing",
+        "sourceEvent": "typing-started",
+        "sourceStartSeconds": 9.198,
+        "durationSeconds": 4.0,
+        "targetStartSeconds": 2.0,
+        "label": "ONE INSTRUCTION",
+        "verticalCropX": 300
+      },
+      {
+        "name": "plan",
+        "sourceEvent": "plan-preview",
+        "sourceStartSeconds": 21.95,
+        "durationSeconds": 3.0,
+        "targetStartSeconds": 6.0,
+        "label": "LIVE LLM PLAN",
+        "verticalCropX": 700
+      },
+      {
+        "name": "apps-watchlist",
+        "sourceEvent": "apps-visible",
+        "sourceStartSeconds": 27.718,
+        "durationSeconds": 1.4,
+        "targetStartSeconds": 9.0,
+        "label": "POLICY VALIDATED",
+        "verticalCropX": 0
+      },
+      {
+        "name": "apps-risk",
+        "sourceEvent": "apps-visible",
+        "sourceStartSeconds": 29.218,
+        "durationSeconds": 1.2,
+        "targetStartSeconds": 10.4,
+        "label": "POLICY VALIDATED",
+        "verticalCropX": 650
+      },
+      {
+        "name": "apps-webview2",
+        "sourceEvent": "apps-visible",
+        "sourceStartSeconds": 30.518,
+        "durationSeconds": 1.4,
+        "targetStartSeconds": 11.6,
+        "label": "POLICY VALIDATED",
+        "verticalCropX": 1284
+      },
+      {
+        "name": "sync",
+        "sourceEvent": "ticker-vega",
+        "sourceStartSeconds": 32.307,
+        "durationSeconds": 5.0,
+        "targetStartSeconds": 13.0,
+        "label": "SYNCHRONIZED WORKSPACE",
+        "verticalCropX": 1284
+      },
+      {
+        "name": "trace",
+        "sourceEvent": "processes",
+        "sourceStartSeconds": 38.703,
+        "durationSeconds": 3.0,
+        "targetStartSeconds": 18.0,
+        "label": "EXECUTION TRACE",
+        "verticalCropX": 700
+      },
+      {
+        "name": "endcard",
+        "sourceEvent": null,
+        "targetStartSeconds": 21.0,
+        "durationSeconds": 4.0,
+        "image": "endcard-9x16.png"
+      }
+    ],
+    "voiceover": [
+      {
+        "file": "docs/demo/media/short25/voiceover/01_one-instruction.mp3",
+        "sha256": "efa9a6aa52a05d5c5958fea31e216c1a051668d87a6a7e08cb26c6c5a3b7446b",
+        "startSeconds": 0.2,
+        "durationSeconds": 3.12,
+        "endSeconds": 3.32,
+        "text": "One instruction. Three independent Windows apps."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/02_watch.mp3",
+        "sha256": "ce382142e8c85d0d707fe67447f04624b221a6bdbea31faf744a9626b86f2c57",
+        "startSeconds": 3.45,
+        "durationSeconds": 1.872,
+        "endSeconds": 5.322,
+        "text": "Watch what happens."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/03_live-plan.mp3",
+        "sha256": "086315ed963838818e36401d6f8f1118698df63f4c54f1d1a1f68affe46144e9",
+        "startSeconds": 6.1,
+        "durationSeconds": 2.424,
+        "endSeconds": 8.524,
+        "text": "A live LLM proposes a plan."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/04_policy.mp3",
+        "sha256": "44661c369c95dd9efe26a188413225845de0e41ed6917d295412f7ae2d03d326",
+        "startSeconds": 9.05,
+        "durationSeconds": 3.216,
+        "endSeconds": 12.266,
+        "text": "Policy validates and authorizes before execution."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/05_sync.mp3",
+        "sha256": "5a184da7cdea98b05535eb8f77c085dd42078be26560dbac854571b1e7a464ac",
+        "startSeconds": 13.05,
+        "durationSeconds": 4.248,
+        "endSeconds": 17.298,
+        "text": "Select an instrument. Risk and chart update through local IPC."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/06_trace.mp3",
+        "sha256": "644ef3d8171e82e87e9b5724e753acbf1b70f544992675994b1f3dae76a16d4e",
+        "startSeconds": 17.9,
+        "durationSeconds": 2.256,
+        "endSeconds": 20.156,
+        "text": "The execution trace is visible."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/07_slogan.mp3",
+        "sha256": "3f6bca284168ec06609bc851fee1baaee7719eadccca799134a281d7e2cf71a7",
+        "startSeconds": 20.2,
+        "durationSeconds": 4.896,
+        "endSeconds": 25.0,
+        "text": "AI proposes. Policy decides. Code executes. AetherWorkspace."
+      }
+    ]
+  },
+  "outputs": {
+    "landscape": {
+      "file": "AetherWorkspace_Demo_25s_16x9.mp4",
+      "sha256": "be2a7fc6b2b63d4904330f67d7c754681bc1c058057ea5d4790d04c54741dfdf",
+      "bytes": 1539050,
+      "probe": {
+        "durationSeconds": 25.0,
+        "bytes": 1539050,
+        "video": {
+          "codec": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": "30/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "durationSeconds": 25.0
+        },
+        "sha256": "be2a7fc6b2b63d4904330f67d7c754681bc1c058057ea5d4790d04c54741dfdf",
+        "blackIntervals": []
+      }
+    },
+    "vertical": {
+      "file": "AetherWorkspace_Demo_25s_9x16.mp4",
+      "sha256": "532a57663f31553f50aa6616cb561017dc7846da81965006452a7405492ff96e",
+      "bytes": 1720740,
+      "probe": {
+        "durationSeconds": 25.0,
+        "bytes": 1720740,
+        "video": {
+          "codec": "h264",
+          "width": 1080,
+          "height": 1920,
+          "pixFmt": "yuv420p",
+          "fps": "30/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "durationSeconds": 25.0
+        },
+        "sha256": "532a57663f31553f50aa6616cb561017dc7846da81965006452a7405492ff96e",
+        "blackIntervals": []
+      }
+    },
+    "thumbnail16x9": {
+      "file": "thumbnail-16x9.png",
+      "sha256": "3dc3c9c5ee905ee951bf16bd1fa1ca267dff3e8a6b30f4b0964d174cb944354f",
+      "bytes": 222048
+    },
+    "thumbnail9x16": {
+      "file": "thumbnail-9x16.png",
+      "sha256": "c45474cf9db1c987e420f484f4f78759b84e06b3e3fa1411ad584a812dd89fd5",
+      "bytes": 526184
+    },
+    "srt": {
+      "file": "EN.srt",
+      "sha256": "4d8f61a46e909ed312799e92b72f91fb458a72c4551da189c03999b3731ca2bd",
+      "bytes": 533
+    }
+  },
+  "checks": {
+    "liveProviderUsed": true,
+    "noDeterministicFallback": true,
+    "planUsesWebView2": true,
+    "repeatRunReusedPids": true,
+    "captionsBurnedIn": false,
+    "ownerApproval": "approved-both"
+  },
+  "approval": {
+    "status": "approved-both",
+    "recordedDateUtc": "2026-12-15",
+    "scope": {
+      "landscape": true,
+      "vertical": true
+    },
+    "owner": "project owner (SergeyGer)",
+    "channel": "explicit in-session approval for GitHub Quick Demo and publication metadata"
+  }
+}

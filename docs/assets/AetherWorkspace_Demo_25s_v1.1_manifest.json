@@ -1,0 +1,1021 @@
+{
+  "schemaVersion": "1.1",
+  "kind": "aetherworkspace-25s-live-demo-manifest",
+  "release": "v1.1",
+  "supersedes": "AetherWorkspace_Demo_25s_manifest.json (previous approved v1.0 release; its approval/hashes do not carry forward)",
+  "generatedAtUtc": "2026-12-15T14:00:54.532653Z",
+  "scenario": "LiveShort25",
+  "capture": {
+    "approvedSha": "23ea502c531bd80742539afc4498ce1745aea6d7",
+    "runId": "demo-20261215-143943-23ea502c",
+    "capturedAtUtc": "2026-12-15T13:41:01.7035988Z",
+    "recordingStartedUtc": "2026-12-15T13:40:05.1362301Z",
+    "traceId": "90a3fe45c970f03b75b56bc945c50d6d",
+    "planId": "plan-1",
+    "planner": "cloud-plan",
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "usedModel": true,
+    "classification": "PUBLIC",
+    "cloudConsent": true,
+    "selectedApps": [
+      "sample.watchlist",
+      "sample.risk",
+      "sample.chart.webview2"
+    ],
+    "authorizationOutcome": "validated-and-authorized",
+    "egress": {
+      "attempts": 1,
+      "succeeded": 1,
+      "denied": 0
+    },
+    "tickers": [
+      "VEGA",
+      "ORIN"
+    ],
+    "tickerTransitions": [
+      "VEGA->ORIN"
+    ],
+    "renderAcknowledgements": [
+      "WebView2 ack ORIN"
+    ],
+    "pids": [
+      22640,
+      25680,
+      27836
+    ],
+    "runtimePids": [
+      22640,
+      25680,
+      27836
+    ],
+    "rawSha256": "fe6c410786208ef14851f0dec53f67e0c72f075b70890ef5de4f7d3edb0f50de",
+    "rawDurationSeconds": 55.833,
+    "instruction": "Open Vega analytics with Watchlist, Risk Monitor and WebView2 Chart. Arrange and synchronize all three applications.",
+    "planPreview": "plan=plan-1 schema=1.0\r\nplanner=cloud-plan usedModel=true providerModel=openai/gpt-4o-mini\r\nvalidation=PASS\r\nauthorization=PASS\r\nexecution=success\r\n1. LaunchApp app=sample.watchlist\r\n2. LaunchApp app=sample.risk\r\n3. LaunchApp app=sample.chart.webview2\r\n4. PublishContext context=synthetic.instrument.vega\r\n5. ArrangeWindows layout=side-by-side",
+    "stageRunId": "run-da7c62d8833d",
+    "stageTimeline": "run=run-da7c62d8833d trace=90a3fe45c970f03b75b56bc945c50d6d\r\n 1 | 13:40:17.453Z | CLASSIFYING | STARTED | plan=- | planner=- | usedModel=- | model=- | code=-\r\n 2 | 13:40:17.472Z | CLASSIFYING | SUCCEEDED | plan=- | planner=- | usedModel=- | model=- | code=-\r\n 3 | 13:40:17.472Z | PLANNING | STARTED | plan=- | planner=- | usedModel=- | model=- | code=-\r\n 4 | 13:40:20.309Z | PLANNING | SUCCEEDED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-\r\n 5 | 13:40:20.329Z | VALIDATING | STARTED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-\r\n 6 | 13:40:20.330Z | VALIDATING | SUCCEEDED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-\r\n 7 | 13:40:20.330Z | AUTHORIZING | STARTED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-\r\n 8 | 13:40:20.330Z | AUTHORIZING | SUCCEEDED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-\r\n 9 | 13:40:20.330Z | EXECUTING | STARTED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-\r\n10 | 13:40:25.049Z | COMPLETED | SUCCEEDED | plan=plan-1 | planner=cloud-plan | usedModel=true | model=openai/gpt-4o-mini | code=-",
+    "stageEventCount": 10,
+    "runtimeStates": [
+      {
+        "appId": "sample.watchlist",
+        "state": "HEALTHY",
+        "currentPid": 22640,
+        "lastPid": 0,
+        "registered": true,
+        "instanceId": "inst-e4f9d257c17d",
+        "reason": "registration and health confirmed",
+        "observedUnixMs": 1797342045674
+      },
+      {
+        "appId": "sample.risk",
+        "state": "HEALTHY",
+        "currentPid": 27836,
+        "lastPid": 0,
+        "registered": true,
+        "instanceId": "inst-9e0aeee406f5",
+        "reason": "registration and health confirmed",
+        "observedUnixMs": 1797342045674
+      },
+      {
+        "appId": "sample.chart",
+        "state": "STOPPED",
+        "currentPid": 0,
+        "lastPid": 0,
+        "registered": false,
+        "instanceId": "",
+        "reason": "no live process",
+        "observedUnixMs": 1797342045674
+      },
+      {
+        "appId": "sample.chart.webview2",
+        "state": "HEALTHY",
+        "currentPid": 25680,
+        "lastPid": 0,
+        "registered": true,
+        "instanceId": "inst-eb66a076c05e",
+        "reason": "registration and health confirmed",
+        "observedUnixMs": 1797342045674
+      }
+    ],
+    "runtimeObservationNote": "Launchable sample apps only; the operator Shell session is reported by the broker health probe but is not a workspace app and is excluded from Applications/Processes and this public state list.",
+    "appsObservation": "Broker state observed 0.0s ago \u2014 healthy 3/4, starting 0, unknown/unresponsive/stale 0",
+    "processesSnapshot": "Local transport: named-pipe | Selection mode: Strict | Runtime observed: 2026-12-15 13:40:45 UTC (fresh)\r\nRequested: LLM-assisted; PUBLIC; consent=on; provider=openai/gpt-4o-mini (ready)\r\nLast run (historical): Trace: 90a3fe45c970f03b75b56bc945c50d6d | Plan: plan-1 | Result: success\r\nPlanner: cloud-plan (usedModel=true, providerModel=openai/gpt-4o-mini)\r\nCurrent applications (broker state; never inferred from historical PIDs):\r\n  sample.chart  status=STOPPED  pid=n/a  observed=0.0s ago\r\n  sample.chart.webview2  status=HEALTHY  pid=25680 instance=inst-eb66a076c05e  observed=0.0s ago\r\n  sample.risk  status=HEALTHY  pid=27836 instance=inst-9e0aeee406f5  observed=0.0s ago\r\n  sample.watchlist  status=HEALTHY  pid=22640 instance=inst-e4f9d257c17d  observed=0.0s ago\r\nHistorical execution-result PIDs (not current health):\r\n  sample.chart.webview2  last-execution-pid=25680\r\n  sample.risk  last-execution-pid=27836\r\n  sample.watchlist  last-execution-pid=22640",
+    "runClickObserved": true,
+    "repeatRun": {
+      "traceId": "e84d31d9a05c24dd1845e78baf529f54",
+      "planId": "plan-1",
+      "planner": "cloud-plan",
+      "usedModel": true,
+      "pidsBefore": [
+        22640,
+        25680,
+        27836
+      ],
+      "pidsAfter": [
+        22640,
+        25680,
+        27836
+      ],
+      "runtimePids": [
+        22640,
+        25680,
+        27836
+      ],
+      "samePids": true
+    }
+  },
+  "edit": {
+    "timeline": "short25-timeline.json",
+    "timelineSha256": "d804f19503e3dbd3599461f775e4d9317ffd1e4ad26bea391326f1dbece39570",
+    "durationSeconds": 25.0,
+    "landscape": [
+      {
+        "name": "hook",
+        "kind": "real-ui",
+        "sourceEvent": "shell-ready",
+        "sourceStartSeconds": 5.845,
+        "targetStart": 0.0,
+        "duration": 2.0,
+        "label": "ONE INSTRUCTION",
+        "panels": [
+          {
+            "x": 290,
+            "y": 285,
+            "w": 850,
+            "h": 200,
+            "targetX": 0,
+            "targetY": 150,
+            "targetW": 1920,
+            "targetH": 452
+          },
+          {
+            "x": 1024,
+            "y": 170,
+            "w": 616,
+            "h": 75,
+            "targetX": 0,
+            "targetY": 650,
+            "targetW": 1920,
+            "targetH": 231
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "ONE INSTRUCTION",
+            "x": 64,
+            "y": 32,
+            "fontSize": 44,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "typing",
+        "kind": "real-ui",
+        "sourceEvent": "typing-started",
+        "sourceStartSeconds": 8.856,
+        "targetStart": 2.0,
+        "duration": 4.0,
+        "label": "ONE INSTRUCTION",
+        "panels": [
+          {
+            "x": 290,
+            "y": 285,
+            "w": 850,
+            "h": 200,
+            "targetX": 0,
+            "targetY": 150,
+            "targetW": 1920,
+            "targetH": 452
+          },
+          {
+            "x": 1024,
+            "y": 170,
+            "w": 616,
+            "h": 75,
+            "targetX": 0,
+            "targetY": 650,
+            "targetW": 1920,
+            "targetH": 231
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "ONE INSTRUCTION",
+            "x": 64,
+            "y": 32,
+            "fontSize": 44,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "plan",
+        "kind": "real-ui",
+        "sourceEvent": "plan-preview",
+        "sourceStartSeconds": 21.874,
+        "targetStart": 6.0,
+        "duration": 2.4,
+        "label": "LIVE LLM PLAN",
+        "panels": [
+          {
+            "x": 840,
+            "y": 738,
+            "w": 560,
+            "h": 180,
+            "targetX": 0,
+            "targetY": 190,
+            "targetW": 1920,
+            "targetH": 617
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "LIVE LLM PLAN",
+            "x": 64,
+            "y": 32,
+            "fontSize": 44,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "timeline",
+        "kind": "real-ui",
+        "sourceEvent": "stage-timeline",
+        "sourceStartSeconds": 26.035,
+        "targetStart": 8.4,
+        "duration": 1.8,
+        "label": "POLICY AUTHORIZED",
+        "panels": [
+          {
+            "x": 835,
+            "y": 738,
+            "w": 750,
+            "h": 180,
+            "targetX": 0,
+            "targetY": 190,
+            "targetW": 1920,
+            "targetH": 461
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "POLICY AUTHORIZED",
+            "x": 64,
+            "y": 32,
+            "fontSize": 44,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "apps",
+        "kind": "real-ui",
+        "sourceEvent": "apps-visible",
+        "sourceStartSeconds": 29.567,
+        "targetStart": 10.2,
+        "duration": 2.8,
+        "label": "SYNCHRONIZED WORKSPACE",
+        "panels": [
+          {
+            "x": 0,
+            "y": 0,
+            "w": 1920,
+            "h": 1080,
+            "targetX": 89,
+            "targetY": 100,
+            "targetW": 1742,
+            "targetH": 980
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "SYNCHRONIZED WORKSPACE",
+            "x": 64,
+            "y": 32,
+            "fontSize": 44,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "sync",
+        "kind": "real-ui",
+        "sourceEvent": "ticker-vega",
+        "sourceStartSeconds": 34.159,
+        "targetStart": 13.0,
+        "duration": 5.0,
+        "label": "SYNCHRONIZED WORKSPACE",
+        "panels": [
+          {
+            "x": 0,
+            "y": 0,
+            "w": 1920,
+            "h": 1080,
+            "targetX": 89,
+            "targetY": 100,
+            "targetW": 1742,
+            "targetH": 980
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "SYNCHRONIZED WORKSPACE",
+            "x": 64,
+            "y": 32,
+            "fontSize": 44,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "processes",
+        "kind": "real-ui",
+        "sourceEvent": "processes",
+        "sourceStartSeconds": 40.539,
+        "targetStart": 18.0,
+        "duration": 3.0,
+        "label": null,
+        "panels": [
+          {
+            "x": 835,
+            "y": 738,
+            "w": 750,
+            "h": 187,
+            "targetX": 0,
+            "targetY": 190,
+            "targetW": 1920,
+            "targetH": 479
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          }
+        ]
+      },
+      {
+        "name": "endcard",
+        "kind": "endcard",
+        "targetStart": 21.0,
+        "duration": 4.0,
+        "image": "endcard-16x9-v1.1.png",
+        "overlays": []
+      }
+    ],
+    "vertical": [
+      {
+        "name": "hook",
+        "kind": "real-ui",
+        "sourceEvent": "shell-ready",
+        "sourceStartSeconds": 5.845,
+        "targetStart": 0.0,
+        "duration": 2.0,
+        "label": "ONE INSTRUCTION",
+        "panels": [
+          {
+            "x": 285,
+            "y": 245,
+            "w": 850,
+            "h": 420,
+            "targetX": 0,
+            "targetY": 300,
+            "targetW": 1080,
+            "targetH": 534
+          },
+          {
+            "x": 1024,
+            "y": 170,
+            "w": 616,
+            "h": 75,
+            "targetX": 0,
+            "targetY": 880,
+            "targetW": 1080,
+            "targetH": 131
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "ONE INSTRUCTION",
+            "x": 48,
+            "y": 38,
+            "fontSize": 46,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "typing",
+        "kind": "real-ui",
+        "sourceEvent": "typing-started",
+        "sourceStartSeconds": 8.856,
+        "targetStart": 2.0,
+        "duration": 4.0,
+        "label": "ONE INSTRUCTION",
+        "panels": [
+          {
+            "x": 300,
+            "y": 380,
+            "w": 420,
+            "h": 45,
+            "targetX": 0,
+            "targetY": 340,
+            "targetW": 1080,
+            "targetH": 116
+          },
+          {
+            "x": 680,
+            "y": 380,
+            "w": 460,
+            "h": 45,
+            "targetX": 0,
+            "targetY": 500,
+            "targetW": 1080,
+            "targetH": 116
+          },
+          {
+            "x": 1024,
+            "y": 170,
+            "w": 616,
+            "h": 75,
+            "targetX": 0,
+            "targetY": 720,
+            "targetW": 1080,
+            "targetH": 131
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "ONE INSTRUCTION",
+            "x": 48,
+            "y": 38,
+            "fontSize": 46,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "plan",
+        "kind": "real-ui",
+        "sourceEvent": "plan-preview",
+        "sourceStartSeconds": 21.874,
+        "targetStart": 6.0,
+        "duration": 2.4,
+        "label": "LIVE LLM PLAN",
+        "panels": [
+          {
+            "x": 840,
+            "y": 738,
+            "w": 510,
+            "h": 180,
+            "targetX": 0,
+            "targetY": 300,
+            "targetW": 1080,
+            "targetH": 381
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "LIVE LLM PLAN",
+            "x": 48,
+            "y": 38,
+            "fontSize": 46,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "timeline",
+        "kind": "real-ui",
+        "sourceEvent": "stage-timeline",
+        "sourceStartSeconds": 26.035,
+        "targetStart": 8.4,
+        "duration": 1.8,
+        "label": "POLICY AUTHORIZED",
+        "panels": [
+          {
+            "x": 835,
+            "y": 738,
+            "w": 750,
+            "h": 180,
+            "targetX": 0,
+            "targetY": 340,
+            "targetW": 1080,
+            "targetH": 259
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "POLICY AUTHORIZED",
+            "x": 48,
+            "y": 38,
+            "fontSize": 46,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "apps",
+        "kind": "real-ui",
+        "sourceEvent": "apps-visible",
+        "sourceStartSeconds": 30.267,
+        "targetStart": 10.2,
+        "duration": 2.8,
+        "label": "SYNCHRONIZED WORKSPACE",
+        "panels": [
+          {
+            "x": 0,
+            "y": 95,
+            "w": 640,
+            "h": 130,
+            "targetX": 0,
+            "targetY": 132,
+            "targetW": 1080,
+            "targetH": 220
+          },
+          {
+            "x": 650,
+            "y": 95,
+            "w": 630,
+            "h": 130,
+            "targetX": 0,
+            "targetY": 390,
+            "targetW": 1080,
+            "targetH": 220
+          },
+          {
+            "x": 1284,
+            "y": 170,
+            "w": 636,
+            "h": 640,
+            "targetX": 0,
+            "targetY": 648,
+            "targetW": 1080,
+            "targetH": 1087
+          }
+        ],
+        "captions": [
+          {
+            "text": "WATCHLIST",
+            "x": 0,
+            "y": 104,
+            "w": 1080,
+            "h": 28,
+            "fontSize": 21
+          },
+          {
+            "text": "RISK MONITOR",
+            "x": 0,
+            "y": 362,
+            "w": 1080,
+            "h": 28,
+            "fontSize": 21
+          },
+          {
+            "text": "WEBVIEW2 CHART",
+            "x": 0,
+            "y": 620,
+            "w": 1080,
+            "h": 28,
+            "fontSize": 21
+          }
+        ],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "SYNCHRONIZED WORKSPACE",
+            "x": 48,
+            "y": 38,
+            "fontSize": 46,
+            "reservedBand": true
+          },
+          {
+            "type": "bandCaption",
+            "text": "WATCHLIST",
+            "x": 26,
+            "y": 105,
+            "fontSize": 21,
+            "reservedBand": true
+          },
+          {
+            "type": "bandCaption",
+            "text": "RISK MONITOR",
+            "x": 26,
+            "y": 363,
+            "fontSize": 21,
+            "reservedBand": true
+          },
+          {
+            "type": "bandCaption",
+            "text": "WEBVIEW2 CHART",
+            "x": 26,
+            "y": 621,
+            "fontSize": 21,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "sync",
+        "kind": "real-ui",
+        "sourceEvent": "ticker-vega",
+        "sourceStartSeconds": 34.159,
+        "targetStart": 13.0,
+        "duration": 5.0,
+        "label": "SYNCHRONIZED WORKSPACE",
+        "panels": [
+          {
+            "x": 0,
+            "y": 95,
+            "w": 640,
+            "h": 130,
+            "targetX": 0,
+            "targetY": 132,
+            "targetW": 1080,
+            "targetH": 220
+          },
+          {
+            "x": 650,
+            "y": 95,
+            "w": 630,
+            "h": 130,
+            "targetX": 0,
+            "targetY": 390,
+            "targetW": 1080,
+            "targetH": 220
+          },
+          {
+            "x": 1284,
+            "y": 170,
+            "w": 636,
+            "h": 640,
+            "targetX": 0,
+            "targetY": 648,
+            "targetW": 1080,
+            "targetH": 1087
+          }
+        ],
+        "captions": [
+          {
+            "text": "WATCHLIST",
+            "x": 0,
+            "y": 104,
+            "w": 1080,
+            "h": 28,
+            "fontSize": 21
+          },
+          {
+            "text": "RISK MONITOR",
+            "x": 0,
+            "y": 362,
+            "w": 1080,
+            "h": 28,
+            "fontSize": 21
+          },
+          {
+            "text": "WEBVIEW2 CHART",
+            "x": 0,
+            "y": 620,
+            "w": 1080,
+            "h": 28,
+            "fontSize": 21
+          }
+        ],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          },
+          {
+            "type": "label",
+            "text": "SYNCHRONIZED WORKSPACE",
+            "x": 48,
+            "y": 38,
+            "fontSize": 46,
+            "reservedBand": true
+          },
+          {
+            "type": "bandCaption",
+            "text": "WATCHLIST",
+            "x": 26,
+            "y": 105,
+            "fontSize": 21,
+            "reservedBand": true
+          },
+          {
+            "type": "bandCaption",
+            "text": "RISK MONITOR",
+            "x": 26,
+            "y": 363,
+            "fontSize": 21,
+            "reservedBand": true
+          },
+          {
+            "type": "bandCaption",
+            "text": "WEBVIEW2 CHART",
+            "x": 26,
+            "y": 621,
+            "fontSize": 21,
+            "reservedBand": true
+          }
+        ]
+      },
+      {
+        "name": "processes",
+        "kind": "real-ui",
+        "sourceEvent": "processes",
+        "sourceStartSeconds": 40.539,
+        "targetStart": 18.0,
+        "duration": 3.0,
+        "label": null,
+        "panels": [
+          {
+            "x": 835,
+            "y": 738,
+            "w": 750,
+            "h": 187,
+            "targetX": 0,
+            "targetY": 340,
+            "targetW": 1080,
+            "targetH": 269
+          }
+        ],
+        "captions": [],
+        "overlays": [
+          {
+            "type": "topRule",
+            "height": 3,
+            "color": "0xC9A74A"
+          }
+        ]
+      },
+      {
+        "name": "endcard",
+        "kind": "endcard",
+        "targetStart": 21.0,
+        "duration": 4.0,
+        "image": "endcard-9x16-v1.1.png",
+        "overlays": []
+      }
+    ],
+    "voiceover": [
+      {
+        "file": "docs/demo/media/short25/voiceover/01_one-instruction.mp3",
+        "sha256": "efa9a6aa52a05d5c5958fea31e216c1a051668d87a6a7e08cb26c6c5a3b7446b",
+        "startSeconds": 0.2,
+        "durationSeconds": 3.12,
+        "endSeconds": 3.32,
+        "text": "One instruction. Three independent Windows apps."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/02_watch.mp3",
+        "sha256": "ce382142e8c85d0d707fe67447f04624b221a6bdbea31faf744a9626b86f2c57",
+        "startSeconds": 3.45,
+        "durationSeconds": 1.872,
+        "endSeconds": 5.322,
+        "text": "Watch what happens."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/03_live-plan.mp3",
+        "sha256": "086315ed963838818e36401d6f8f1118698df63f4c54f1d1a1f68affe46144e9",
+        "startSeconds": 6.1,
+        "durationSeconds": 2.424,
+        "endSeconds": 8.524,
+        "text": "A live LLM proposes a plan."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/04_policy.mp3",
+        "sha256": "44661c369c95dd9efe26a188413225845de0e41ed6917d295412f7ae2d03d326",
+        "startSeconds": 9.05,
+        "durationSeconds": 3.216,
+        "endSeconds": 12.266,
+        "text": "Policy validates and authorizes before execution."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/05_sync.mp3",
+        "sha256": "5a184da7cdea98b05535eb8f77c085dd42078be26560dbac854571b1e7a464ac",
+        "startSeconds": 13.05,
+        "durationSeconds": 4.248,
+        "endSeconds": 17.298,
+        "text": "Select an instrument. Risk and chart update through local IPC."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/06_trace.mp3",
+        "sha256": "644ef3d8171e82e87e9b5724e753acbf1b70f544992675994b1f3dae76a16d4e",
+        "startSeconds": 17.9,
+        "durationSeconds": 2.256,
+        "endSeconds": 20.156,
+        "text": "The execution trace is visible."
+      },
+      {
+        "file": "docs/demo/media/short25/voiceover/07_slogan.mp3",
+        "sha256": "3f6bca284168ec06609bc851fee1baaee7719eadccca799134a281d7e2cf71a7",
+        "startSeconds": 20.2,
+        "durationSeconds": 4.896,
+        "endSeconds": 25.0,
+        "text": "AI proposes. Policy decides. Code executes. AetherWorkspace."
+      }
+    ],
+    "editorial": {
+      "labels": "Only ONE INSTRUCTION, LIVE LLM PLAN, POLICY AUTHORIZED and SYNCHRONIZED WORKSPACE are overlaid, in reserved dark bands/caption strips; never over instruction, button, ticker, chart, timeline or trace UI.",
+      "vertical": "Vertical is a reframed composition: command/typing close-ups from the real instruction field and Run controls; plan and Timeline close-ups; stacked top Watchlist / middle Risk Monitor / bottom WebView2 Chart bands during launch and VEGA->ORIN, all cropped from the same source frame timestamps at each moment (no fixed full-height crop, no fake UI).",
+      "landscape": "Landscape uses tracked real-UI close-ups for instruction/Run, plan, recorded stage Timeline and Processes; full workspace for launch and VEGA->ORIN.",
+      "timeline": "Stage Timeline is a read-only recorded sequence from the completed run (validation and whole-plan authorization are captured as actual pre-execution events; the UI closes those stages too quickly for a live pre-launch shot, so the editor labels the timeline as recorded and keeps plan preview + stage order visible before the tiled workspace).",
+      "endCard": "End card is 4.0 s with larger project wordmark and a larger, split-line URL on 9:16.",
+      "audio": "Shared 25 s voiceover master, no music; captions not burned into the primary masters."
+    }
+  },
+  "outputs": {
+    "landscape": {
+      "file": "AetherWorkspace_Demo_25s_16x9_v1.1.mp4",
+      "sha256": "4701889422aea74568b50be0c90e3cf49d3aee3b54d9bc7950d9484f730f8888",
+      "bytes": 3402086,
+      "probe": {
+        "durationSeconds": 25.0,
+        "bytes": 3402086,
+        "video": {
+          "codec": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": "30/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "durationSeconds": 25.0
+        },
+        "sha256": "4701889422aea74568b50be0c90e3cf49d3aee3b54d9bc7950d9484f730f8888",
+        "blackIntervals": []
+      }
+    },
+    "vertical": {
+      "file": "AetherWorkspace_Demo_25s_9x16_v1.1.mp4",
+      "sha256": "aeb03cad63200d886770e13fcf48d0f2149bd84690ec1ad05e6e2e90257de6b3",
+      "bytes": 2836093,
+      "probe": {
+        "durationSeconds": 25.0,
+        "bytes": 2836093,
+        "video": {
+          "codec": "h264",
+          "width": 1080,
+          "height": 1920,
+          "pixFmt": "yuv420p",
+          "fps": "30/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "durationSeconds": 25.0
+        },
+        "sha256": "aeb03cad63200d886770e13fcf48d0f2149bd84690ec1ad05e6e2e90257de6b3",
+        "blackIntervals": []
+      }
+    },
+    "thumbnail16x9": {
+      "file": "thumbnail-16x9-v1.1.png",
+      "sha256": "ff554be7172e33ebc517d68073ee8975fc9a408c89f86509691c514b2092ba0d",
+      "bytes": 213299
+    },
+    "thumbnail9x16": {
+      "file": "thumbnail-9x16-v1.1.png",
+      "sha256": "38ef985a3ccd541b3984ea98cc989425b11065b6cacaedf41443159793d2af44",
+      "bytes": 757719
+    },
+    "srt": {
+      "file": "EN-v1.1.srt",
+      "sha256": "4d8f61a46e909ed312799e92b72f91fb458a72c4551da189c03999b3731ca2bd",
+      "bytes": 533
+    },
+    "captionedLandscapeOptional": {
+      "file": "AetherWorkspace_Demo_25s_16x9_v1.1_captioned.mp4",
+      "sha256": "f4b69c36226f1b86b87f2ed76c9e9344c755473a876f192fc1b27e8daefdeac7",
+      "bytes": 2752045,
+      "probe": {
+        "durationSeconds": 25.0,
+        "bytes": 2752045,
+        "video": {
+          "codec": "h264",
+          "width": 1920,
+          "height": 1080,
+          "pixFmt": "yuv420p",
+          "fps": "30/1"
+        },
+        "audio": {
+          "codec": "aac",
+          "sampleRate": 48000,
+          "channels": 2,
+          "durationSeconds": 25.0
+        }
+      },
+      "note": "Optional Reddit variant: EN captions burned into the bottom margin; primary masters are caption-free."
+    }
+  },
+  "checks": {
+    "liveProviderUsed": true,
+    "noDeterministicFallback": true,
+    "planUsesWebView2": true,
+    "repeatRunReusedPids": true,
+    "stageOrderValidated": true,
+    "authoritativeRuntimeHealthy": true,
+    "runClickObserved": true,
+    "captionsBurnedIn": false,
+    "captionedVariantBurnedIn": true,
+    "ownerApproval": "approved-both"
+  },
+  "approval": {
+    "status": "approved-both",
+    "recordedDateUtc": "2026-12-15",
+    "scope": {
+      "landscape": true,
+      "vertical": true,
+      "captionedLandscapeOptional": true
+    },
+    "previousReleaseApprovalDoesNotCarryForward": true,
+    "owner": "project owner (SergeyGer)",
+    "channel": "explicit in-session approval for exactly these new asset SHA-256 values before GitHub publication"
+  }
+}

@@ -1,42 +1,499 @@
 {
-  "schemaVersion": "1.0",
-  "name": "AetherWorkspace 25s live-LLM demo",
+  "schemaVersion": "1.1",
+  "name": "AetherWorkspace 25s live-LLM demo (final quality correction)",
   "scenario": "LiveShort25",
   "durationSeconds": 25.0,
   "fontBold": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
   "fontRegular": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-  "clips": [
-    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION", "lowerThird": "One instruction. Three apps." },
-    { "name": "typing", "sourceEvent": "typing-started", "sourceOffsetSeconds": 0.45, "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION", "lowerThird": "Watch what happens." },
-    { "name": "plan", "sourceEvent": "plan-preview", "targetStart": 6.0, "duration": 3.0, "label": "LIVE LLM PLAN" },
-    { "name": "apps", "sourceEvent": "apps-visible", "targetStart": 9.0, "duration": 4.0, "label": "POLICY VALIDATED" },
-    { "name": "sync", "sourceEvent": "ticker-vega", "targetStart": 13.0, "duration": 5.0, "label": "SYNCHRONIZED WORKSPACE" },
-    { "name": "trace", "sourceEvent": "processes", "targetStart": 18.0, "duration": 3.0, "label": "EXECUTION TRACE" }
+  "allowedLabels": [
+    "ONE INSTRUCTION",
+    "LIVE LLM PLAN",
+    "POLICY AUTHORIZED",
+    "SYNCHRONIZED WORKSPACE"
   ],
-  "verticalClips": [
-    { "name": "command-center", "sourceEvent": "shell-ready", "targetStart": 0.0, "duration": 2.0, "label": "ONE INSTRUCTION", "cropX": 300, "verticalLowerThirdBar": true },
-    { "name": "typing", "sourceEvent": "typing-started", "sourceOffsetSeconds": 0.45, "targetStart": 2.0, "duration": 4.0, "label": "ONE INSTRUCTION", "cropX": 300, "verticalLowerThirdBar": true },
-    { "name": "plan", "sourceEvent": "plan-preview", "targetStart": 6.0, "duration": 3.0, "label": "LIVE LLM PLAN", "cropX": 700 },
-    { "name": "apps-watchlist", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 0.0, "targetStart": 9.0, "duration": 1.4, "label": "POLICY VALIDATED", "cropX": 0 },
-    { "name": "apps-risk", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 1.5, "targetStart": 10.4, "duration": 1.2, "label": "POLICY VALIDATED", "cropX": 650 },
-    { "name": "apps-webview2", "sourceEvent": "apps-visible", "sourceOffsetSeconds": 2.8, "targetStart": 11.6, "duration": 1.4, "label": "POLICY VALIDATED", "cropX": 1284 },
-    { "name": "sync", "sourceEvent": "ticker-vega", "targetStart": 13.0, "duration": 5.0, "label": "SYNCHRONIZED WORKSPACE", "cropX": 1284 },
-    { "name": "trace", "sourceEvent": "processes", "targetStart": 18.0, "duration": 3.0, "label": "EXECUTION TRACE", "cropX": 700 }
-  ],
-  "verticalCropWidth": 608,
   "endCard": {
     "targetStart": 21.0,
     "duration": 4.0,
-    "image16": "docs/demo/media/short25/endcard-16x9.png",
-    "image9": "docs/demo/media/short25/endcard-9x16.png"
+    "image16": "docs/demo/media/short25/endcard-16x9-v1.1.png",
+    "image9": "docs/demo/media/short25/endcard-9x16-v1.1.png",
+    "url": "github.com/SergeyGer/AetherWorkspace"
+  },
+  "formats": {
+    "16x9": {
+      "width": 1920,
+      "height": 1080,
+      "labelFontSize": 44,
+      "labelX": 64,
+      "labelY": 32,
+      "topRule": 3,
+      "scenes": [
+        {
+          "name": "hook",
+          "sourceEvent": "shell-ready",
+          "targetStart": 0.0,
+          "duration": 2.0,
+          "label": "ONE INSTRUCTION",
+          "panels": [
+            {
+              "x": 290,
+              "y": 285,
+              "w": 850,
+              "h": 200,
+              "targetX": 0,
+              "targetY": 150,
+              "targetW": 1920,
+              "targetH": 452
+            },
+            {
+              "x": 1024,
+              "y": 170,
+              "w": 616,
+              "h": 75,
+              "targetX": 0,
+              "targetY": 650,
+              "targetW": 1920,
+              "targetH": 231
+            }
+          ]
+        },
+        {
+          "name": "typing",
+          "sourceEvent": "typing-started",
+          "sourceOffsetSeconds": 1.0,
+          "targetStart": 2.0,
+          "duration": 4.0,
+          "label": "ONE INSTRUCTION",
+          "panels": [
+            {
+              "x": 290,
+              "y": 285,
+              "w": 850,
+              "h": 200,
+              "targetX": 0,
+              "targetY": 150,
+              "targetW": 1920,
+              "targetH": 452
+            },
+            {
+              "x": 1024,
+              "y": 170,
+              "w": 616,
+              "h": 75,
+              "targetX": 0,
+              "targetY": 650,
+              "targetW": 1920,
+              "targetH": 231
+            }
+          ]
+        },
+        {
+          "name": "plan",
+          "sourceEvent": "plan-preview",
+          "targetStart": 6.0,
+          "duration": 2.4,
+          "label": "LIVE LLM PLAN",
+          "panels": [
+            {
+              "x": 840,
+              "y": 738,
+              "w": 560,
+              "h": 180,
+              "targetX": 0,
+              "targetY": 190,
+              "targetW": 1920,
+              "targetH": 617
+            }
+          ]
+        },
+        {
+          "name": "timeline",
+          "sourceEvent": "stage-timeline",
+          "targetStart": 8.4,
+          "duration": 1.8,
+          "label": "POLICY AUTHORIZED",
+          "panels": [
+            {
+              "x": 835,
+              "y": 738,
+              "w": 750,
+              "h": 180,
+              "targetX": 0,
+              "targetY": 190,
+              "targetW": 1920,
+              "targetH": 461
+            }
+          ]
+        },
+        {
+          "name": "apps",
+          "sourceEvent": "apps-visible",
+          "targetStart": 10.2,
+          "duration": 2.8,
+          "label": "SYNCHRONIZED WORKSPACE",
+          "panels": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 1920,
+              "h": 1080,
+              "targetX": 89,
+              "targetY": 100,
+              "targetW": 1742,
+              "targetH": 980
+            }
+          ]
+        },
+        {
+          "name": "sync",
+          "sourceEvent": "ticker-vega",
+          "targetStart": 13.0,
+          "duration": 5.0,
+          "label": "SYNCHRONIZED WORKSPACE",
+          "panels": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 1920,
+              "h": 1080,
+              "targetX": 89,
+              "targetY": 100,
+              "targetW": 1742,
+              "targetH": 980
+            }
+          ]
+        },
+        {
+          "name": "processes",
+          "sourceEvent": "processes",
+          "targetStart": 18.0,
+          "duration": 3.0,
+          "label": null,
+          "panels": [
+            {
+              "x": 835,
+              "y": 738,
+              "w": 750,
+              "h": 187,
+              "targetX": 0,
+              "targetY": 190,
+              "targetW": 1920,
+              "targetH": 479
+            }
+          ]
+        }
+      ]
+    },
+    "9x16": {
+      "width": 1080,
+      "height": 1920,
+      "labelFontSize": 46,
+      "labelX": 48,
+      "labelY": 38,
+      "topRule": 3,
+      "scenes": [
+        {
+          "name": "hook",
+          "sourceEvent": "shell-ready",
+          "targetStart": 0.0,
+          "duration": 2.0,
+          "label": "ONE INSTRUCTION",
+          "panels": [
+            {
+              "x": 285,
+              "y": 245,
+              "w": 850,
+              "h": 420,
+              "targetX": 0,
+              "targetY": 300,
+              "targetW": 1080,
+              "targetH": 534
+            },
+            {
+              "x": 1024,
+              "y": 170,
+              "w": 616,
+              "h": 75,
+              "targetX": 0,
+              "targetY": 880,
+              "targetW": 1080,
+              "targetH": 131
+            }
+          ]
+        },
+        {
+          "name": "typing",
+          "sourceEvent": "typing-started",
+          "sourceOffsetSeconds": 1.0,
+          "targetStart": 2.0,
+          "duration": 4.0,
+          "label": "ONE INSTRUCTION",
+          "panels": [
+            {
+              "x": 300,
+              "y": 380,
+              "w": 420,
+              "h": 45,
+              "targetX": 0,
+              "targetY": 340,
+              "targetW": 1080,
+              "targetH": 116
+            },
+            {
+              "x": 680,
+              "y": 380,
+              "w": 460,
+              "h": 45,
+              "targetX": 0,
+              "targetY": 500,
+              "targetW": 1080,
+              "targetH": 116
+            },
+            {
+              "x": 1024,
+              "y": 170,
+              "w": 616,
+              "h": 75,
+              "targetX": 0,
+              "targetY": 720,
+              "targetW": 1080,
+              "targetH": 131
+            }
+          ]
+        },
+        {
+          "name": "plan",
+          "sourceEvent": "plan-preview",
+          "targetStart": 6.0,
+          "duration": 2.4,
+          "label": "LIVE LLM PLAN",
+          "panels": [
+            {
+              "x": 840,
+              "y": 738,
+              "w": 510,
+              "h": 180,
+              "targetX": 0,
+              "targetY": 300,
+              "targetW": 1080,
+              "targetH": 381
+            }
+          ]
+        },
+        {
+          "name": "timeline",
+          "sourceEvent": "stage-timeline",
+          "targetStart": 8.4,
+          "duration": 1.8,
+          "label": "POLICY AUTHORIZED",
+          "panels": [
+            {
+              "x": 835,
+              "y": 738,
+              "w": 750,
+              "h": 180,
+              "targetX": 0,
+              "targetY": 340,
+              "targetW": 1080,
+              "targetH": 259
+            }
+          ]
+        },
+        {
+          "name": "apps",
+          "sourceEvent": "apps-visible",
+          "sourceOffsetSeconds": 0.7,
+          "targetStart": 10.2,
+          "duration": 2.8,
+          "label": "SYNCHRONIZED WORKSPACE",
+          "panels": [
+            {
+              "x": 0,
+              "y": 95,
+              "w": 640,
+              "h": 130,
+              "targetX": 0,
+              "targetY": 132,
+              "targetW": 1080,
+              "targetH": 220
+            },
+            {
+              "x": 650,
+              "y": 95,
+              "w": 630,
+              "h": 130,
+              "targetX": 0,
+              "targetY": 390,
+              "targetW": 1080,
+              "targetH": 220
+            },
+            {
+              "x": 1284,
+              "y": 170,
+              "w": 636,
+              "h": 640,
+              "targetX": 0,
+              "targetY": 648,
+              "targetW": 1080,
+              "targetH": 1087
+            }
+          ],
+          "captions": [
+            {
+              "text": "WATCHLIST",
+              "x": 0,
+              "y": 104,
+              "w": 1080,
+              "h": 28,
+              "fontSize": 21
+            },
+            {
+              "text": "RISK MONITOR",
+              "x": 0,
+              "y": 362,
+              "w": 1080,
+              "h": 28,
+              "fontSize": 21
+            },
+            {
+              "text": "WEBVIEW2 CHART",
+              "x": 0,
+              "y": 620,
+              "w": 1080,
+              "h": 28,
+              "fontSize": 21
+            }
+          ]
+        },
+        {
+          "name": "sync",
+          "sourceEvent": "ticker-vega",
+          "targetStart": 13.0,
+          "duration": 5.0,
+          "label": "SYNCHRONIZED WORKSPACE",
+          "panels": [
+            {
+              "x": 0,
+              "y": 95,
+              "w": 640,
+              "h": 130,
+              "targetX": 0,
+              "targetY": 132,
+              "targetW": 1080,
+              "targetH": 220
+            },
+            {
+              "x": 650,
+              "y": 95,
+              "w": 630,
+              "h": 130,
+              "targetX": 0,
+              "targetY": 390,
+              "targetW": 1080,
+              "targetH": 220
+            },
+            {
+              "x": 1284,
+              "y": 170,
+              "w": 636,
+              "h": 640,
+              "targetX": 0,
+              "targetY": 648,
+              "targetW": 1080,
+              "targetH": 1087
+            }
+          ],
+          "captions": [
+            {
+              "text": "WATCHLIST",
+              "x": 0,
+              "y": 104,
+              "w": 1080,
+              "h": 28,
+              "fontSize": 21
+            },
+            {
+              "text": "RISK MONITOR",
+              "x": 0,
+              "y": 362,
+              "w": 1080,
+              "h": 28,
+              "fontSize": 21
+            },
+            {
+              "text": "WEBVIEW2 CHART",
+              "x": 0,
+              "y": 620,
+              "w": 1080,
+              "h": 28,
+              "fontSize": 21
+            }
+          ]
+        },
+        {
+          "name": "processes",
+          "sourceEvent": "processes",
+          "targetStart": 18.0,
+          "duration": 3.0,
+          "label": null,
+          "panels": [
+            {
+              "x": 835,
+              "y": 738,
+              "w": 750,
+              "h": 187,
+              "targetX": 0,
+              "targetY": 340,
+              "targetW": 1080,
+              "targetH": 269
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "editorial": {
+    "labels": "Only ONE INSTRUCTION, LIVE LLM PLAN, POLICY AUTHORIZED and SYNCHRONIZED WORKSPACE are overlaid, in reserved dark bands/caption strips; never over instruction, button, ticker, chart, timeline or trace UI.",
+    "vertical": "Vertical is a reframed composition: command/typing close-ups from the real instruction field and Run controls; plan and Timeline close-ups; stacked top Watchlist / middle Risk Monitor / bottom WebView2 Chart bands during launch and VEGA->ORIN, all cropped from the same source frame timestamps at each moment (no fixed full-height crop, no fake UI).",
+    "landscape": "Landscape uses tracked real-UI close-ups for instruction/Run, plan, recorded stage Timeline and Processes; full workspace for launch and VEGA->ORIN.",
+    "timeline": "Stage Timeline is a read-only recorded sequence from the completed run (validation and whole-plan authorization are captured as actual pre-execution events; the UI closes those stages too quickly for a live pre-launch shot, so the editor labels the timeline as recorded and keeps plan preview + stage order visible before the tiled workspace).",
+    "endCard": "End card is 4.0 s with larger project wordmark and a larger, split-line URL on 9:16.",
+    "audio": "Shared 25 s voiceover master, no music; captions not burned into the primary masters."
   },
   "voiceover": [
-    { "file": "docs/demo/media/short25/voiceover/01_one-instruction.mp3", "startSeconds": 0.2, "text": "One instruction. Three independent Windows apps." },
-    { "file": "docs/demo/media/short25/voiceover/02_watch.mp3", "startSeconds": 3.45, "text": "Watch what happens." },
-    { "file": "docs/demo/media/short25/voiceover/03_live-plan.mp3", "startSeconds": 6.1, "text": "A live LLM proposes a plan." },
-    { "file": "docs/demo/media/short25/voiceover/04_policy.mp3", "startSeconds": 9.05, "text": "Policy validates and authorizes before execution." },
-    { "file": "docs/demo/media/short25/voiceover/05_sync.mp3", "startSeconds": 13.05, "text": "Select an instrument. Risk and chart update through local IPC." },
-    { "file": "docs/demo/media/short25/voiceover/06_trace.mp3", "startSeconds": 17.9, "text": "The execution trace is visible." },
-    { "file": "docs/demo/media/short25/voiceover/07_slogan.mp3", "startSeconds": 20.2, "text": "AI proposes. Policy decides. Code executes. AetherWorkspace." }
+    {
+      "file": "docs/demo/media/short25/voiceover/01_one-instruction.mp3",
+      "startSeconds": 0.2,
+      "text": "One instruction. Three independent Windows apps."
+    },
+    {
+      "file": "docs/demo/media/short25/voiceover/02_watch.mp3",
+      "startSeconds": 3.45,
+      "text": "Watch what happens."
+    },
+    {
+      "file": "docs/demo/media/short25/voiceover/03_live-plan.mp3",
+      "startSeconds": 6.1,
+      "text": "A live LLM proposes a plan."
+    },
+    {
+      "file": "docs/demo/media/short25/voiceover/04_policy.mp3",
+      "startSeconds": 9.05,
+      "text": "Policy validates and authorizes before execution."
+    },
+    {
+      "file": "docs/demo/media/short25/voiceover/05_sync.mp3",
+      "startSeconds": 13.05,
+      "text": "Select an instrument. Risk and chart update through local IPC."
+    },
+    {
+      "file": "docs/demo/media/short25/voiceover/06_trace.mp3",
+      "startSeconds": 17.9,
+      "text": "The execution trace is visible."
+    },
+    {
+      "file": "docs/demo/media/short25/voiceover/07_slogan.mp3",
+      "startSeconds": 20.2,
+      "text": "AI proposes. Policy decides. Code executes. AetherWorkspace."
+    }
   ]
 }
