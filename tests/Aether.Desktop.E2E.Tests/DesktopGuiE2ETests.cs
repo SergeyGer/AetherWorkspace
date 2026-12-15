@@ -631,6 +631,9 @@ public sealed class DesktopGuiE2ETests
         shell.SetClassification("PUBLIC");
         shell.SetPlanningMode(llmAssisted: true);
         shell.SetCloudConsent(true);
+        // Preset fills the reference instruction; clear it so the short opens on an empty field and
+        // the typed instruction is visibly composed from scratch.
+        shell.SetCommand(string.Empty);
         Mark("shell-ready");
         await Hold(2);
 
