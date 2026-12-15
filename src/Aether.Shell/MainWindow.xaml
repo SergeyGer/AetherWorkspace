@@ -247,7 +247,7 @@
                     AutomationProperties.AutomationId="AppsGrid"
                     AutomationProperties.Name="Registered applications">
             <DataGrid.Columns>
-              <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay}" Width="28" />
+              <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="28" />
               <DataGridTextColumn Header="Application" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True" />
               <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="80" IsReadOnly="True" />
               <DataGridTextColumn Header="PID" Binding="{Binding PidText}" Width="50" IsReadOnly="True" />
