@@ -321,14 +321,27 @@ internal sealed class ShellWindowSession : IDisposable
     public string ReadPlanPreview()
     {
         SelectTab("Plan preview");
-        return ReadText(WaitForElement("PlanPreviewBox", ElementTimeout));
+        var text = ReadText(WaitForElement("PlanPreviewBox", ElementTimeout));
+        ClearResultSelection();
+        return text;
     }
 
     /// <summary>Selects the Processes tab and returns its read-only text.</summary>
     public string ReadProcesses()
     {
         SelectTab("Processes");
-        return ReadText(WaitForElement("ProcessesBox", ElementTimeout));
+        var text = ReadText(WaitForElement("ProcessesBox", ElementTimeout));
+        ClearResultSelection();
+        return text;
+    }
+
+    /// <summary>
+    /// Moves keyboard focus off read-only result text so a UIA read does not leave a selected-text
+    /// highlight in the recorded frame.
+    /// </summary>
+    public void ClearResultSelection()
+    {
+        WaitForElement("RunButton", ElementTimeout).Focus();
     }
 
     /// <summary>Restores the main Shell window after a minimized demo layout.</summary>
