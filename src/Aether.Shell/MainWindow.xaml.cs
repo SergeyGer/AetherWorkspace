@@ -227,7 +227,7 @@ public partial class MainWindow : Window
             ConfiguredPlannerModel = PlannerCombo.SelectedIndex == 1
                 && providerCatalog.Planner.IsValid
                 && providerCatalog.Planner.ProviderId != "deterministic"
-                    ? providerCatalog.Planner.Model
+                    ? $"{providerCatalog.Planner.ProviderId}/{providerCatalog.Planner.Model}"
                     : null,
         };
 
