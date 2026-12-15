@@ -87,6 +87,19 @@ public sealed class RuntimeTruthGuiTests
     private static int RuntimePid(HealthProbeReply health, string appId) =>
         health.AppRuntime.Single(item => item.AppId == appId).CurrentProcessId;
 
+    private static int Occurrences(string text, string value)
+    {
+        var count = 0;
+        var index = 0;
+        while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            index += value.Length;
+        }
+
+        return count;
+    }
+
     private static async Task WaitForAppsObservationAsync(ShellWindowSession shell, Func<string, bool> predicate, string description) =>
         shell.WaitForAppsObservation(predicate, StateTimeout, description);
 
@@ -236,6 +249,81 @@ public sealed class RuntimeTruthGuiTests
             "recovered after external exit");
         await WaitForAppsObservationAsync(shell, text => text.Contains("healthy 3/4", StringComparison.Ordinal), "final healthy 3/4");
         Assert.Contains($"{Watchlist}  status=HEALTHY  pid={relaunched.ProcessId}", shell.ReadProcesses());
+
+        // Empty selection is trusted UI state: clear every row, force a manual refresh and verify it
+        // stays empty; a Strict run must then deny the plan before any handler without re-selecting.
+        var beforeEmpty = await operatorClient.HealthProbeAsync();
+        var beforeEmptyPids = SelectedApps.ToDictionary(appId => appId, appId => RuntimePid(beforeEmpty, appId));
+        Assert.Equal(4, shell.SetAllAppSelections(false));
+        Assert.All(shell.ReadAppSelections(), selected => Assert.False(selected));
+        var refreshMarker = "Application catalog refreshed from broker state";
+        var refreshCount = Occurrences(shell.ReadStatus(), refreshMarker);
+        shell.ClickRefreshApps();
+        shell.WaitForStatus(
+            text => Occurrences(text, refreshMarker) > refreshCount,
+            ShellWindowSession.ElementTimeout,
+            "manual Applications refresh");
+        var afterRefreshSelections = shell.ReadAppSelections();
+        Assert.NotEmpty(afterRefreshSelections);
+        Assert.All(afterRefreshSelections, selected => Assert.False(selected));
+        shell.ClickRun();
+        var emptyStatus = shell.WaitForStatus(
+            text => text.Contains("Workflow denied", StringComparison.Ordinal) || text.Contains("Workflow failed", StringComparison.Ordinal) || text.Contains("Workflow succeeded", StringComparison.Ordinal),
+            ShellWindowSession.WorkflowTimeout,
+            "empty-selection Strict run");
+        Assert.True(emptyStatus.Contains("Workflow denied", StringComparison.Ordinal), emptyStatus);
+        Assert.Contains("plan.selection.app_not_selected", emptyStatus, StringComparison.Ordinal);
+        var emptyTimeline = shell.ReadTimeline();
+        Assert.Contains("COMPLETED | DENIED", emptyTimeline);
+        Assert.DoesNotContain("EXECUTING | STARTED", emptyTimeline);
+        Assert.All(shell.ReadAppSelections(), selected => Assert.False(selected));
+        var afterEmpty = await operatorClient.HealthProbeAsync();
+        foreach (var appId in SelectedApps)
+        {
+            Assert.Equal(beforeEmptyPids[appId], RuntimePid(afterEmpty, appId));
+            Assert.Contains($"{appId}  status=HEALTHY  pid={beforeEmptyPids[appId]}", shell.ReadProcesses());
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task T04b_BrokerRestartReconnectReconcilesAuthoritativeState()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        await using var broker = await NamedPipeBrokerHarness.StartAsync("runtime-t04-reconnect");
+        using var shell = await LaunchReadyShellAsync(broker, emptyInstruction: true);
+        var endpoint = broker.Endpoint.Endpoint;
+        var oldPid = broker.ProcessId;
+
+        await broker.RestartBrokerAsync();
+        Assert.NotEqual(oldPid, broker.ProcessId);
+        Assert.Equal(endpoint, broker.Endpoint.Endpoint);
+
+        // The Shell must notice the failed session, re-register on the same endpoint and replace
+        // STALE with an authoritative observation without a restart or manual reconnect action.
+        shell.WaitForStatus(
+            text => text.Contains("Reconnected to the local broker", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(25),
+            "Shell reconnect after broker restart");
+        shell.WaitForAppsObservation(
+            text => text.Contains("Broker state observed", StringComparison.Ordinal) && !text.Contains("STALE", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(15),
+            "authoritative observation after reconnect");
+        Assert.DoesNotContain("STALE", shell.ReadAppsObservation(), StringComparison.Ordinal);
+
+        await using var restartedClient = await broker.CreateOperatorClientAsync();
+        var launched = await restartedClient.LaunchAppAsync(Watchlist, TraceIdGenerator.NewTraceId());
+        Assert.True(launched.Accepted, "Launch after reconnect was denied: " + launched.DenialCode + " " + launched.DenialMessage);
+        await WaitForRuntimeAsync(
+            restartedClient,
+            health => health.AppRuntime.Any(item => item.AppId == Watchlist && item.State == AppRuntimeState.Healthy && item.CurrentProcessId == launched.ProcessId),
+            "post-reconnect Watchlist healthy");
+        await WaitForAppsObservationAsync(shell, text => text.Contains("healthy 1/3", StringComparison.Ordinal), "post-reconnect healthy 1/3");
+        Assert.Contains($"{Watchlist}  status=HEALTHY  pid={launched.ProcessId}", shell.ReadProcesses());
+        Assert.Contains("Broker state observed", shell.ReadAppsObservation(), StringComparison.Ordinal);
     }
 
     [Fact(Timeout = 420_000)]

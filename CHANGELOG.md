@@ -44,9 +44,13 @@ commits/tests/docs are English.
 - **Tests:** new portable `Aether.Shell.Core.Tests` (T01/T02/T05 unit), executor/workflow stage-order
   and denial tests (T06), broker runtime projection tests, real-WPF-Shell GUI gates T03/T04/T05, and
   T09 capture assertions (Run click, authoritative convergence, stage order, repeat sorted PID-set
-  equality, 10-row timeline). CI required checks green on merge heads #166–#170. Residual NOT RUN
-  items are listed in the evidence: broker-restart reconnect automation, empty-selection GUI
-  automation, actual-phone playback/platform overlay review.
+  equality, 10-row timeline). Follow-up T04 hardening: Applications rows update in place
+  (`INotifyPropertyChanged`) so polling never detaches a selection edit, and `IsSelected` commits
+  immediately (`UpdateSourceTrigger=PropertyChanged`); T04 now automates empty-selection preservation
+  and T04b automates broker-restart reconnect reconciliation. CI required checks green on merge heads
+  #166–#171; residual NOT RUN items are actual-phone playback/platform overlay review only (T04/T04b
+  passed CI and a direct physical reference-desktop run). The capture provenance remains `23ea502…`;
+  the T04 hardening does not change the approved media bytes.
 - **Docs:** README Quick Demo, assets README (+ archive), narration script, runbook, publication
   metadata, CHANGELOG, tools/demo README and Wiki pages updated; v1.5.2 walkthrough unchanged.
   Raw capture and credentials remain local; Reddit/YouTube uploads are owner actions.

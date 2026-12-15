@@ -39,10 +39,13 @@ internal sealed class NamedPipeBrokerHarness : IAsyncDisposable
     private static readonly TimeSpan ReadyTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly Process _process;
-    private readonly CancellationTokenSource _pumpCancellation;
-    private readonly Task _stdoutPump;
-    private readonly Task _stderrPump;
+    private Process _process;
+    private CancellationTokenSource _pumpCancellation;
+    private Task _stdoutPump;
+    private Task _stderrPump;
+    private readonly bool _useWindowsRegistry;
+    private readonly string? _wpfSamplesExe;
+    private readonly string? _webView2ChartExe;
     private bool _disposed;
 
     private NamedPipeBrokerHarness(
@@ -58,9 +61,15 @@ internal sealed class NamedPipeBrokerHarness : IAsyncDisposable
         string brokerStdErrFile,
         CancellationTokenSource pumpCancellation,
         Task stdoutPump,
-        Task stderrPump)
+        Task stderrPump,
+        bool useWindowsRegistry,
+        string? wpfSamplesExe,
+        string? webView2ChartExe)
     {
         _process = process;
+        _useWindowsRegistry = useWindowsRegistry;
+        _wpfSamplesExe = wpfSamplesExe;
+        _webView2ChartExe = webView2ChartExe;
         _pumpCancellation = pumpCancellation;
         _stdoutPump = stdoutPump;
         _stderrPump = stderrPump;
@@ -98,7 +107,7 @@ internal sealed class NamedPipeBrokerHarness : IAsyncDisposable
     public BrokerEndpointInfo Endpoint { get; }
 
     /// <summary>Payload of the broker's <c>AETHER_BROKER_READY</c> stdout line.</summary>
-    public string ReadyLine { get; }
+    public string ReadyLine { get; private set; }
 
     /// <summary>Operating-system process id of the broker process.</summary>
     public int ProcessId => _process.Id;
@@ -175,7 +184,10 @@ internal sealed class NamedPipeBrokerHarness : IAsyncDisposable
                 brokerStdErrFile,
                 pumpCancellation,
                 stdoutPump,
-                stderrPump);
+                stderrPump,
+                useWindowsRegistry,
+                wpfSamplesExe,
+                webView2ChartExe);
         }
         catch
         {
@@ -185,6 +197,81 @@ internal sealed class NamedPipeBrokerHarness : IAsyncDisposable
             pumpCancellation.Dispose();
             process?.Dispose();
             TryDeleteDirectory(runDirectory);
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Stops the broker process and starts a new one on the same named-pipe endpoint/operator token.
+    /// Sample apps are not relaunched; the Shell must re-register and refresh authoritative state.
+    /// </summary>
+    public async Task RestartBrokerAsync(CancellationToken cancellationToken = default)
+    {
+        if (_disposed)
+        {
+            throw new ObjectDisposedException(nameof(NamedPipeBrokerHarness));
+        }
+
+        var previousEndpoint = Endpoint.Endpoint;
+        var previousToken = Endpoint.OperatorToken;
+        await StopProcessAsync(_process).ConfigureAwait(false);
+        _pumpCancellation.Cancel();
+        await AwaitPumpsAsync(_stdoutPump, _stderrPump).ConfigureAwait(false);
+        _pumpCancellation.Dispose();
+        _process.Dispose();
+
+        var startInfo = CreateBrokerStartInfo(
+            EndpointFile,
+            BrokerAuditFile,
+            ChildLogDirectory,
+            LayoutStoreDirectory,
+            _useWindowsRegistry,
+            _wpfSamplesExe,
+            _webView2ChartExe);
+        AddArgument(startInfo, "--endpoint", previousEndpoint);
+        AddArgument(startInfo, "--operator-token", previousToken);
+        var process = new Process { StartInfo = startInfo };
+        var pumpCancellation = new CancellationTokenSource();
+        var ready = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task? stdoutPump = null;
+        Task? stderrPump = null;
+        try
+        {
+            if (!process.Start())
+            {
+                throw new InvalidOperationException("The restarted Aether.BrokerApp process could not be started.");
+            }
+
+            stdoutPump = PumpAsync(process.StandardOutput, BrokerStdOutFile, ready, pumpCancellation.Token);
+            stderrPump = PumpAsync(process.StandardError, BrokerStdErrFile, readySource: null, pumpCancellation.Token);
+            var endpoint = await WaitForReadyAsync(
+                process,
+                EndpointFile,
+                ready.Task,
+                BrokerStdOutFile,
+                BrokerStdErrFile,
+                cancellationToken).ConfigureAwait(false);
+            var readyLine = await ready.Task.ConfigureAwait(false);
+            ValidateHandshake(readyLine, endpoint, EndpointFile, BrokerAuditFile);
+            if (!string.Equals(endpoint.Endpoint, previousEndpoint, StringComparison.Ordinal)
+                || !string.Equals(endpoint.OperatorToken, previousToken, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("The restarted broker did not preserve the named-pipe endpoint/operator token.");
+            }
+
+            _process = process;
+            _pumpCancellation = pumpCancellation;
+            _stdoutPump = stdoutPump;
+            _stderrPump = stderrPump;
+            ReadyLine = readyLine;
+        }
+        catch
+        {
+            await StopProcessAsync(process).ConfigureAwait(false);
+            pumpCancellation.Cancel();
+            await AwaitPumpsAsync(stdoutPump, stderrPump).ConfigureAwait(false);
+            pumpCancellation.Dispose();
+            process.Dispose();
             throw;
         }
     }
