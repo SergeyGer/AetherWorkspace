@@ -219,5 +219,9 @@ public class AppRuntimeProjectionTests
         Assert.Contains("Historical execution-result PIDs", text);
         Assert.Contains("Trace: 0123456789abcdef0123456789abcdef", text);
         Assert.Contains("Planner: cloud-plan (usedModel=true, providerModel=openai/gpt-4o-mini)", text);
+        Assert.Contains("Requested: LLM-assisted", text);
+        // Visible hierarchy: transport/requested/last-run, then live apps, then historical execution PIDs.
+        Assert.True(text.IndexOf("Local transport:", StringComparison.Ordinal) < text.IndexOf("Current applications", StringComparison.Ordinal));
+        Assert.True(text.IndexOf("Current applications", StringComparison.Ordinal) < text.IndexOf("Historical execution-result PIDs", StringComparison.Ordinal));
     }
 }
