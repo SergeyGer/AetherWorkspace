@@ -491,8 +491,6 @@ public partial class MainWindow : Window
 
     private void ApplyRuntimeProjection(RuntimeProjection projection)
     {
-        var selectedBefore = _apps.Where(app => app.IsSelected).Select(app => app.AppId)
-            .ToHashSet(StringComparer.Ordinal);
         var useDefaultSelection = !_catalogInitialized;
         _catalogInitialized = true;
         var defaultSelection = new HashSet<string>(StringComparer.Ordinal)
@@ -500,19 +498,38 @@ public partial class MainWindow : Window
             "sample.watchlist", "sample.risk", DeterministicCommandPlanner.DefaultChartAppId,
         };
 
-        var rows = new List<AppRow>();
+        // Update rows in place instead of clearing/re-adding them every poll. Stable row objects
+        // keep DataGrid checkbox bindings/cell focus intact (a user's in-progress selection edit
+        // must never be overwritten by a refresh) and preserve selection including empty.
+        var existing = _apps.ToDictionary(app => app.AppId, StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var view in projection.Apps.Where(app => app.Launchable).OrderBy(app => app.DisplayName, StringComparer.Ordinal))
         {
-            var isSelected = useDefaultSelection
-                ? defaultSelection.Contains(view.AppId)
-                : selectedBefore.Contains(view.AppId);
-            rows.Add(new AppRow(view, RuntimeTypeFor(view.AppId), isSelected));
+            seen.Add(view.AppId);
+            if (existing.TryGetValue(view.AppId, out var row))
+            {
+                row.Update(view);
+                continue;
+            }
+
+            var isSelected = useDefaultSelection && defaultSelection.Contains(view.AppId);
+            var newRow = new AppRow(view, RuntimeTypeFor(view.AppId), isSelected);
+            var insertAt = 0;
+            while (insertAt < _apps.Count
+                   && string.Compare(_apps[insertAt].DisplayName, newRow.DisplayName, StringComparison.Ordinal) < 0)
+            {
+                insertAt++;
+            }
+
+            _apps.Insert(insertAt, newRow);
         }
 
-        _apps.Clear();
-        foreach (var row in rows)
+        for (var index = _apps.Count - 1; index >= 0; index--)
         {
-            _apps.Add(row);
+            if (!seen.Contains(_apps[index].AppId))
+            {
+                _apps.RemoveAt(index);
+            }
         }
 
         foreach (var view in projection.Apps)
@@ -1444,60 +1461,109 @@ public partial class MainWindow : Window
 
 public sealed record InspectorRow(int Sequence, string Action, string State, string Code);
 
-/// <summary>One selectable app row in the AI Command Center; rendered from the same authoritative projection as Processes.</summary>
+/// <summary>One selectable app row in the AI Command Center; updated in place from the same authoritative projection as Processes.</summary>
 public sealed class AppRow : INotifyPropertyChanged
 {
     private bool _isSelected;
+    private string _displayName;
+    private string _status;
+    private string _pidText;
+    private int _currentPid;
+    private string _instanceId;
+    private string _reason;
+    private bool _isStale;
 
     public AppRow(AppRuntimeView view, string runtimeType, bool isSelected)
     {
         ArgumentNullException.ThrowIfNull(view);
         AppId = view.AppId;
-        DisplayName = view.DisplayName;
         RuntimeType = runtimeType;
         Launchable = view.Launchable;
+        _displayName = view.DisplayName;
+        _status = view.StatusText;
+        _pidText = view.PidText;
+        _currentPid = view.CurrentPid;
+        _instanceId = view.InstanceId ?? "";
+        _reason = view.Reason ?? "";
+        _isStale = view.IsStale;
+        _isSelected = isSelected;
+    }
+
+    public string AppId { get; }
+
+    public string RuntimeType { get; }
+
+    public bool Launchable { get; }
+
+    public string DisplayName
+    {
+        get => _displayName;
+        private set => SetField(ref _displayName, value, nameof(DisplayName));
+    }
+
+    public string Status
+    {
+        get => _status;
+        private set => SetField(ref _status, value, nameof(Status));
+    }
+
+    public string PidText
+    {
+        get => _pidText;
+        private set => SetField(ref _pidText, value, nameof(PidText));
+    }
+
+    public int CurrentPid
+    {
+        get => _currentPid;
+        private set => SetField(ref _currentPid, value, nameof(CurrentPid));
+    }
+
+    public string InstanceId
+    {
+        get => _instanceId;
+        private set => SetField(ref _instanceId, value, nameof(InstanceId));
+    }
+
+    public string Reason
+    {
+        get => _reason;
+        private set => SetField(ref _reason, value, nameof(Reason));
+    }
+
+    public bool IsStale
+    {
+        get => _isStale;
+        private set => SetField(ref _isStale, value, nameof(IsStale));
+    }
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetField(ref _isSelected, value, nameof(IsSelected));
+    }
+
+    public void Update(AppRuntimeView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        DisplayName = view.DisplayName;
         Status = view.StatusText;
         PidText = view.PidText;
         CurrentPid = view.CurrentPid;
         InstanceId = view.InstanceId ?? "";
         Reason = view.Reason ?? "";
         IsStale = view.IsStale;
-        _isSelected = isSelected;
     }
 
-    public string AppId { get; }
-
-    public string DisplayName { get; }
-
-    public string RuntimeType { get; }
-
-    public bool Launchable { get; }
-
-    public string Status { get; }
-
-    public string PidText { get; }
-
-    public int CurrentPid { get; }
-
-    public string InstanceId { get; }
-
-    public string Reason { get; }
-
-    public bool IsStale { get; }
-
-    public bool IsSelected
+    private void SetField<T>(ref T field, T value, string propertyName)
     {
-        get => _isSelected;
-        set
+        if (EqualityComparer<T>.Default.Equals(field, value))
         {
-            if (_isSelected == value)
-            {
-                return;
-            }
-
-            _isSelected = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            return;
         }
+
+        field = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
