@@ -100,9 +100,12 @@ public class OrchestratorTests
     [Fact]
     public async Task CloudPlanTargetsWebView2ChartUnderStrictSelection()
     {
+        var events = new List<WorkflowStageEvent>();
         var (orchestrator, broker, _, cloud) = Create(
             withCloudPlanner: true,
-            planningMode: PlanGenerationMode.CloudPreferred);
+            planningMode: PlanGenerationMode.CloudPreferred,
+            stageObserver: events.Add,
+            configuredPlannerModel: "openai/gpt-4o-mini");
         var webView2 = broker.Snapshot.Apps.First(app => app.AppId == "sample.risk").Clone();
         webView2.AppId = "sample.chart.webview2";
         webView2.DisplayName = "Synthetic Bond Chart (WebView2)";
@@ -136,6 +139,15 @@ public class OrchestratorTests
         Assert.Contains("sample.chart.webview2", broker.LaunchedApps);
         Assert.DoesNotContain("sample.chart", broker.LaunchedApps);
         Assert.Null(result.Summary);
+        var provenanceEvents = events.Where(item => item.PlannerProvider == "cloud-plan").ToArray();
+        Assert.NotEmpty(provenanceEvents);
+        Assert.All(provenanceEvents, item =>
+        {
+            Assert.True(item.UsedModel);
+            Assert.Equal("openai/gpt-4o-mini", item.ProviderModel);
+        });
+        Assert.All(events.Where(item => item.Stage == WorkflowStage.Validating), item => Assert.Equal("openai/gpt-4o-mini", item.ProviderModel));
+        Assert.Equal(WorkflowStageOutcome.Succeeded, events.Last().Outcome);
     }
 
     [Fact]
