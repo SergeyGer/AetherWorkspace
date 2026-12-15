@@ -150,6 +150,7 @@ $captureManifest = [ordered]@{
     egressDenied = $events.egressDenied
     tickerTransitions = @($events.tickerTransitions)
     renderAcknowledgements = @($events.renderAcknowledgements)
+    repeat = $events.repeat
     pids = @($events.pids)
     tickers = @($events.tickers)
     testExit = $testExit
