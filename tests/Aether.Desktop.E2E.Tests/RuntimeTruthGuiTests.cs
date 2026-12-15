@@ -266,8 +266,10 @@ public sealed class RuntimeTruthGuiTests
         Assert.Contains("cloud path blocked: external consent off", consentBlocked);
         Assert.Contains("provider not called", consentBlocked);
 
-        // LLM requested but no provider configured (CI): fallback to deterministic must be labelled as
-        // actual deterministic output, never as a model run, and the hint must not imply a call.
+        // LLM requested but blocked (RESTRICTED classification): the deterministic fallback must be
+        // labelled as actual deterministic output, never as a model run, and the hint must not imply a call.
+        shell.SetClassification("RESTRICTED");
+        Assert.Contains("provider not called", shell.ReadConfigurationHint());
         shell.SetCommand("Open Northstar bond analytics, show the associated risk view, synchronize this instrument across the workspace and summarize the exposure privately.");
         shell.ClickRun();
         var fallbackStatus = shell.WaitForStatus(
