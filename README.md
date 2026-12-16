@@ -126,6 +126,21 @@ and remaining social uploads are owner actions using the prepared metadata. The 
 v1.0 short is preserved under [`docs/assets/archive/v1.0/`](docs/assets/archive/v1.0/README.md);
 its approval does not carry forward.
 
+## 📝 Engineering Case Study
+
+[**Building AI with AI: Why My Desktop Agent Has No Direct Execution Authority**](https://dev.to/serge_ger/building-ai-with-ai-why-my-desktop-agent-has-no-direct-execution-authority-47nm)
+
+Published on DEV Community as part of the
+*Governed AI Engineering: Beyond Vibe Coding* series.
+
+The article explores:
+
+- AI-assisted software development
+- Deterministic authorization and execution boundaries
+- Typed ActionPlan contracts
+- Runtime-state consistency
+- Evidence-based testing and acceptance
+
 ## Architecture at a glance
 
 **Planner → ActionPlan → deterministic policy/executor → local broker → independent desktop
